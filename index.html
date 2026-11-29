@@ -4676,6 +4676,52 @@ function buildSLegCoffee(it) { // S腳茶几：圓角長圓形陶板（下面一
   B(g, 7 * sx, 1 * sy, (WB - 4) * sz, (CX - 1) * sx, 0.5 * sy, 0, Ft);                                                   // 左圈底下的墊腳
   return g;
 }
+function buildDollyTable(it) { // 朵莉茶几：上層一片圓潤不規則的陶板（像鵝卵石，邊緣幾段微直、轉角圓），底下貼一片同形狀、略大一圈的香檳金屬薄板；同一層還有一片較大的金屬板從陶板底下往右後方伸出（轉角較明顯的圓角多邊形）；中間偏左一個大圓柱金屬腳，底部一圈內縮的深色底座
+  const g = new THREE.Group(), { w, d, h } = it, sx = w / 120, sy = h / 37, sz = d / 90;
+  const Cer = topMat(it), Mt = mat(it.color2 || '#b3a184', 0.5), Dk = mat('#5a4e42', 0.6);
+  const cer = [[-59.4, 4], [-56.6, -16], [-46, -32.5], [-24, -39.4], [6, -39.6], [28, -34.6], [38, -20], [40, 8], [36, 27.5], [20, 40.8], [-6, 43.5], [-32, 39.8], [-52, 25.5]];
+  const big = c => { let cx = 0, cz = 0; c.forEach(([x, z]) => { cx += x; cz += z; }); cx /= c.length; cz /= c.length; return c.map(([x, z]) => [cx + (x - cx) * 1.008, cz + (z - cz) * 1.008]); };
+  const met = [[-14, -42.4], [16, -43.4], [40, -41], [50, -37.6], [54.5, -32], [57.5, -20], [59, -10], [59.6, -5], [58, 0], [50, 10], [38, 19.5], [26, 25], [12, 25], [-8, 4]];
+  const tc = 1.2, tm = 0.6, yM = 37 - tc - tm;
+  blobPlate(g, met, sx, sz, yM * sy, tm * sy, Mt);                 // 往右後伸出的金屬板
+  blobPlate(g, big(cer), sx, sz, yM * sy, tm * sy, Mt);            // 陶板底下同形狀的金屬薄板（略大一圈）
+  blobPlate(g, cer, sx, sz, (37 - tc) * sy, tc * sy, Cer);         // 陶板
+  // 大圓柱腳：直徑約 50、中間略偏左；底部一圈內縮的深色底座
+  const R = 25, cx = -3, cz = 0;
+  { const m = C(g, R * sx, R * sx, (yM - 0.8) * sy, cx * sx, (0.8 + (yM - 0.8) / 2) * sy, cz * sz, Mt, 72); m.scale.z = sz / sx; }
+  { const m = C(g, (R - 0.8) * sx, (R - 0.8) * sx, 0.8 * sy, cx * sx, 0.4 * sy, cz * sz, Dk, 72); m.scale.z = sz / sx; }
+  return g;
+}
+function buildJupiterTable(it) { // 木星茶几：圓形陶板（Ø86.5）放在 Ø90 的實木圓框上（框下緣圓角）。三支實木腳：前左、前右兩片厚板腳沿半徑方向擺（外緣齊桌邊、頂端圓角露在木框邊上，底下兩角圓），後面一支上粗下細、底部圓的圓柱腳；下層一片圓形實木層板，前緣切成直線、兩端尖舌穿過兩片板腳，後面圓柱腳也穿過層板
+  const out = new THREE.Group(), g = new THREE.Group(); out.add(g); g.scale.set(it.w / 90, it.h / 36, it.d / 90);
+  const Cer = topMat(it), Wd = surfMat('wood', it.color2 || '#d8c2b2');
+  // 桌面：木框（下緣圓角）＋陶板
+  { const pf = [[0, 32.4], [43.6, 32.4], [44.6, 32.7], [45, 33.4], [45, 34.8], [0, 34.8]].map(([r, y]) => new THREE.Vector2(r, y));
+    add(g, new THREE.LatheGeometry(pf, 96), Wd, 0, 0, 0);
+    const pc = [[0, 34.8], [43.1, 34.8], [43.25, 34.95], [43.25, 35.85], [43.1, 36], [0, 36]].map(([r, y]) => new THREE.Vector2(r, y));
+    add(g, new THREE.LatheGeometry(pc, 96), Cer, 0, 0, 0); }
+  // 兩片板腳：在 (半徑 u, 高 y) 平面畫輪廓，沿厚度擠出，再轉到前左／前右
+  const slab = new THREE.Shape(); { const u0 = 28, u1 = 45, rb = 4, rt = 3.2;
+    slab.moveTo(u0, 34.8); slab.lineTo(u0, rb); slab.quadraticCurveTo(u0, 0, u0 + rb, 0); slab.lineTo(u1 - rb, 0); slab.quadraticCurveTo(u1, 0, u1, rb);
+    slab.lineTo(u1, 34.8 - rt); slab.quadraticCurveTo(u1, 34.8, u1 - rt, 34.8); slab.lineTo(u0, 34.8); }
+  const T = 4.6;
+  for (const a of [-60, 60]) { const r = a * Math.PI / 180, dx = Math.sin(r), dz = Math.cos(r);
+    const geo = new THREE.ExtrudeGeometry(slab, { depth: T - 2.4, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 1.2, bevelSegments: 4, curveSegments: 12 }); geo.translate(0, 0, -(T - 2.4) / 2);
+    { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, Math.min(34.8, Math.max(0, p.getY(i)))); geo.computeVertexNormals(); }   // 底面貼地、頂面貼框
+    const m = add(g, geo, Wd, 0, 0, 0); m.rotation.y = Math.atan2(-dz, dx); }
+  // 後面的圓柱腳：上粗下細、底部圓
+  { const pf = [[0, 0], [2.6, 0.15], [3.6, 1], [4, 2.8], [4.8, 32.4], [0, 32.4]].map(([r, y]) => new THREE.Vector2(r, y));
+    add(g, new THREE.LatheGeometry(new THREE.SplineCurve(pf.slice(0, 5)).getPoints(30).concat([pf[5]]), 40), Wd, 0, 0, -31); }
+  // 下層層板：圓（半徑 34）前緣切直線，兩端尖舌穿過板腳；邊緣圓角
+  { const sh = new THREE.Shape(), ZF = 20.5; sh.moveTo(-37.5, -ZF); sh.lineTo(37.5, -ZF);
+    sh.quadraticCurveTo(41.5, -ZF + 0.3, 40, -18.2); sh.quadraticCurveTo(36.5, -15, 31.4, -13.1);
+    const a0 = Math.atan2(-13.1, 31.4); sh.absarc(0, 0, 34, a0, Math.PI - a0, false);
+    sh.quadraticCurveTo(-36.5, -15, -40, -18.2); sh.quadraticCurveTo(-41.5, -ZF + 0.3, -37.5, -ZF);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 2.2, bevelEnabled: true, bevelThickness: 0.6, bevelSize: 0.9, bevelSegments: 3, curveSegments: 48 });
+    { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 90 + 0.5, uv.getY(i) / 90 + 0.5); }
+    geo.rotateX(-Math.PI / 2); geo.translate(0, 14.2, 0); add(g, geo, Wd, 0, 0, 0); }
+  return out;
+}
 function buildMiyazakiChair(it) {
   const g = new THREE.Group(), { w, d, h } = it;
   const S = fabMat(it), L = surfMat('wood', it.color2), pad = mat('#2b2b2b', 0.8);
@@ -5815,6 +5861,8 @@ const TYPES = {
   ownAshBig:   { name: 'Ash陶板大茶几', cat: '自家商品', w: 90, d: 90, h: 36, color: '#d6b98a', color2: '#eeece8', c1: '木頭顏色（桌框與桌腳）', c2: '陶板顏色', build: buildAshTable, own: true },
   ownAshSmall: { name: 'Ash陶板小茶几', cat: '自家商品', w: 52, d: 52, h: 52, color: '#2e2724', color2: '#3b3b3d', c1: '木頭顏色（桌框與桌腳）', c2: '陶板顏色', build: buildAshTable, own: true },
   ownSLeg:     { name: 'S腳茶几', cat: '自家商品', w: 100, d: 60, h: 36, color: '#f3f2ef', color2: '#3a3633', c1: '陶板顏色', c2: '鐵件顏色', build: buildSLegCoffee, own: true },
+  ownDolly:    { name: '朵莉茶几', cat: '自家商品', w: 120, d: 90, h: 37, color: '#dcd8d1', color2: '#b3a184', c1: '陶板顏色', c2: '金屬顏色', build: buildDollyTable, opts: [TOPMAT_OPT], def: { topmat: 'marble' }, own: true },
+  ownJupiter:  { name: '木星茶几', cat: '自家商品', w: 90, d: 90, h: 36, color: '#d3c7bb', color2: '#d8c2b2', c1: '陶板顏色', c2: '木頭顏色', build: buildJupiterTable, opts: [TOPMAT_OPT], def: { topmat: 'slate' }, own: true },
   armchair: { name: '單人沙發',   cat: '客廳', w: 90,  d: 88,  h: 80,  color: '#8e9099', color2: '#3a2c22', c1: '布料顏色', c2: '椅腳顏色', build: buildSofa, opts: [SEATS_OPT, ...SOFA_OPTS], def: { seats: '1' } },
   sofa2:    { name: '雙人沙發',   cat: '客廳', w: 160, d: 88,  h: 80,  color: '#8e9099', color2: '#3a2c22', c1: '布料顏色', c2: '椅腳顏色', build: buildSofa, opts: [SEATS_OPT, ...SOFA_OPTS], def: { seats: '2' }, wall: true },
   sofa:     { name: '三人沙發',   cat: '客廳', w: 210, d: 90,  h: 80,  color: '#8e9099', color2: '#3a2c22', c1: '布料顏色', c2: '椅腳顏色', build: buildSofa, opts: [SEATS_OPT, ...SOFA_OPTS], def: { seats: '3' }, wall: true },
@@ -7936,7 +7984,7 @@ const SUB_ORDER = {
   '擺飾': ['掛畫', '藝術品', '花藝植栽', '香氛', '相框', '托盤收納', '餐具', '時鐘', '書本'],
 };
 const TYPE_SUB = {
-  ownRecliner: '沙發', ownDanSofa: '沙發', ownLetItBe: '沙發', ownRoundChaise: '沙發', own171: '沙發', ownAthena: '沙發', own120: '沙發', own120Ott: '沙發', ownFloatL: '沙發', ownAmis: '床台', ownMila: '床台', ownEmma: '床台', ownDanish: '餐桌', ownPencil: '餐桌', ownHeart: '餐桌', ownVChair: '餐椅', ownMiyazaki: '餐椅', ownDoll: '餐椅', ownCY127: '餐椅', ownINN: '餐椅', ownOgawa: '餐椅', ownCH08: '餐椅', ownBar215: '吧檯椅', ownWalnutBar: '吧檯椅', ownDanishBench: '長凳', ownOvalSide: '邊几', ownDali: '書桌', ownEgger: '書桌', ownBaer: '書桌', ownHemingway: '化妝台', ownLuhe: '化妝台', ownPuff: '化妝椅', ownMoon: '化妝椅', ownBerry: '化妝椅', ownTawu: '床頭櫃', ownTawuBox: '床頭櫃', ownDorn: '茶几', ownAshBig: '茶几', ownAshSmall: '茶几', ownSLeg: '茶几', ashSet: '茶几', set123: '沙發', armchair: '沙發', sofa2: '沙發', sofa: '沙發', lsofa: '沙發', baysofa: '沙發',
+  ownRecliner: '沙發', ownDanSofa: '沙發', ownLetItBe: '沙發', ownRoundChaise: '沙發', own171: '沙發', ownAthena: '沙發', own120: '沙發', own120Ott: '沙發', ownFloatL: '沙發', ownAmis: '床台', ownMila: '床台', ownEmma: '床台', ownDanish: '餐桌', ownPencil: '餐桌', ownHeart: '餐桌', ownVChair: '餐椅', ownMiyazaki: '餐椅', ownDoll: '餐椅', ownCY127: '餐椅', ownINN: '餐椅', ownOgawa: '餐椅', ownCH08: '餐椅', ownBar215: '吧檯椅', ownWalnutBar: '吧檯椅', ownDanishBench: '長凳', ownOvalSide: '邊几', ownDali: '書桌', ownEgger: '書桌', ownBaer: '書桌', ownHemingway: '化妝台', ownLuhe: '化妝台', ownPuff: '化妝椅', ownMoon: '化妝椅', ownBerry: '化妝椅', ownTawu: '床頭櫃', ownTawuBox: '床頭櫃', ownDorn: '茶几', ownAshBig: '茶几', ownAshSmall: '茶几', ownSLeg: '茶几', ownDolly: '茶几', ownJupiter: '茶几', ashSet: '茶几', set123: '沙發', armchair: '沙發', sofa2: '沙發', sofa: '沙發', lsofa: '沙發', baysofa: '沙發',
   lounge: '單椅', shellchair: '單椅', wingchair: '單椅', woodchair: '單椅', pouf: '椅凳', bench: '椅凳',
   coffee: '茶几', coffeeset: '茶几', side: '茶几', tvcab: '電視櫃',
   dining: '餐桌', round: '餐桌', chair: '餐椅', bartable: '吧檯桌', barround: '吧檯桌', barwall: '吧檯桌', barstool: '吧檯椅', barstoolBack: '吧檯椅', barstoolWood: '吧檯椅', barstoolSwivel: '吧檯椅', sideboard: '餐櫃', kitchen: '廚房',
