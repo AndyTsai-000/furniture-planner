@@ -4033,10 +4033,10 @@ function buildCY127Chair(it) { // CY127 餐椅：厚坐墊（前寬後窄、後�
       lg.scale(0.78, 1, 1); lg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), dir.clone().normalize())); lg.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); add(g, lg, M, 0, 0, 0); C(g, 0.8, 0.8, 0.9, a.x, 0.45, a.z, Gl, 10); }); }
   return g;
 }
-function buildINNChair(it) { // INN 餐椅：實木（白蠟木色）框架＋布面。後腳一路往上變成椅背立柱，頂端圓角彎過來成一支提把橫桿；提把下方是一片往前包的彎曲合板椅背（背面木皮、正面布面軟墊，上緣平、下緣圓）。厚布面坐墊前寬後窄、四角圓，下面是前後橫檔與兩側圓棍；四支圓腳上粗下細、略往外張，腳底黑色腳墊
+function buildINNChair(it) { // INN 餐椅：實木（白蠟木色）框架＋布面。後腳一路往上變成椅背立柱，頂端圓角彎過來成一支提把橫桿；提把下方是一片往前包的彎曲合板椅背（背面木皮、正面布面軟墊，上緣平、下緣圓）。厚布面坐墊前寬後窄、四角圓，下面是前後橫檔，兩側各一支圓棍在腳的中段；四支圓腳上粗下細、略往外張，腳底黑色腳墊
   const g = new THREE.Group(), { w, d, h } = it;
   const F = fabMat(it), W = surfMat('wood', it.color2 || '#d9a877'), Gl = mat('#222222', 0.7);
-  const sx = w / 46.65, sy = h / 79.05, sz = d / 52.7, P = (x, y, z) => new V3(x, y, z);
+  const sx = w / 46.65, sy = h / 79.05, sz = d / 53.87, P = (x, y, z) => new V3(x, y, z);
   const orient = (pos, idx, c) => { let sum = 0; const v = i => new V3(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]);
     for (let t = 0; t < idx.length; t += 3) { const a = v(idx[t]), b = v(idx[t + 1]), e = v(idx[t + 2]), n = new V3().subVectors(b, a).cross(new V3().subVectors(e, a)); sum += n.dot(a.add(b).add(e).multiplyScalar(1 / 3).sub(c)); }
     if (sum < 0) for (let t = 0; t < idx.length; t += 3) { const q = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = q; } };
@@ -4064,27 +4064,90 @@ function buildINNChair(it) { // INN 餐椅：實木（白蠟木色）框架＋�
     const rings = prof.map(([ins, y]) => R0.map(([x, z]) => P(x * (1 - ins / 22), y, ZC + (z - ZC) * (1 - ins / DZ))));
     loft(rings, P(0, 39.4, ZC), P(0, 45.2, ZC), P(0, 42, ZC), q => [q.x / 40, q.z / 40], F); }
   // 椅背：彎曲合板（背面木皮）＋正面布面軟墊。外形上緣平、下緣圓；平面上兩側往前包，整片略往後仰
-  { const NA = 128, YC = 66, HT = 8.2, HB = 10, XR = 21, K = 0.0102, ZB = -21.9;
+  { const NA = 128, YC = 66, HT = 8.2, HB = 10, XR = 21, ZB = -24.4;
     const bring = a => { const c = Math.cos(a), s = Math.sin(a); return [XR * Math.sign(c) * Math.pow(Math.abs(c), s > 0 ? 0.4 : 0.72), s > 0 ? YC + HT * Math.pow(s, 0.4) : YC - HB * Math.pow(-s, 0.95)]; };
     const R0 = []; for (let i = 0; i < NA; i++) R0.push(bring(i / NA * Math.PI * 2));
-    const ins = (q, d0, k) => P(q[0] * k * (1 - d0 / XR), YC + (q[1] - YC) * (1 - d0 / (q[1] > YC ? HT : HB)), 0);
-    const bend = (x, y, z) => [x, y, ZB + z + K * x * x - 0.12 * (y - 65)];
-    const shell = [[0.5, 0], [0.1, -0.12], [0, -0.6], [0.1, -1.08], [0.5, -1.2]].map(([d0, zl]) => R0.map(q => { const v = ins(q, d0, 1); v.z = zl; return v; }));
+    const ins = (q, d0, k) => P(q[0] * k * (1 - d0 / XR), YC + (q[1] - YC) * (1 - (d0 > 1 ? d0 / XR : d0 / (q[1] > YC ? HT : HB))), 0);   // 邊緣圓角用公分、往中心的分圈用比例
+    const bend = (x, y, z) => { const u = x / XR; return [x, y, ZB + z + 3 * u * u + 7 * u ** 6 - 0.2 * (y - 65)]; };   // 兩側越靠外越往前包，側邊翼片包到立柱前面約十公分
+    const shell = [[19.5, 0], [16, 0], [12, 0], [8, 0], [4, 0], [0.5, 0], [0.1, -0.12], [0, -0.6], [0.1, -1.08], [0.5, -1.2], [4, -1.2], [8, -1.2], [12, -1.2], [16, -1.2], [19.5, -1.2]].map(([d0, zl]) => R0.map(q => { const v = ins(q, d0, 1); v.z = zl; return v; }));
     loft(shell, P(0, YC, 0), P(0, YC, -1.2), P(0, YC, -0.6), q => [q.x / 40, q.y / 40], W, bend);
-    const pad = [[0, 0], [0.1, 0.9], [0.45, 1.8], [1.1, 2.5], [2.3, 2.95], [4.5, 3.15]].map(([d0, zl]) => R0.map(q => { const v = ins(q, d0, 0.962); v.z = zl; return v; }));
+    const pad = [[0, 0], [0.1, 0.9], [0.45, 1.8], [1.1, 2.5], [2.3, 2.95], [4.5, 3.15], [8, 3.18], [12, 3.2], [16, 3.2], [19.5, 3.2]].map(([d0, zl]) => R0.map(q => { const v = ins(q, d0, 0.962); v.z = zl; return v; }));
     loft(pad, null, P(0, YC, 3.2), P(0, YC, 1), q => [q.x / 40, q.y / 40], F, bend); }
   // 後腳＋椅背立柱＋提把：一支連續的圓木從左腳底往上、圓角彎過頂端，再下到右腳底
-  { const half = [[-20, 0.5, -25.4], [-19.6, 13, -23.6], [-19.25, 26, -21.7], [-18.75, 39, -19.9], [-18.2, 50, -20.3], [-17.6, 60, -21.1], [-17.1, 68, -21.9], [-16.85, 73, -22.5], [-16.51, 74.72, -22.6], [-15.53, 76.18, -22.75], [-14.07, 77.16, -22.9], [-12.35, 77.5, -23.0], [-6, 77.56, -23.2]];
-    const pts = [...half, [0, 77.6, -23.3], ...half.slice().reverse().map(([x, y, z]) => [-x, y, z])].map(q => P(...q));
+  { const half = [[-20, 0.5, -25.4], [-19.6, 13, -23.4], [-19.25, 26, -21.4], [-18.75, 39, -20.0], [-18.2, 50, -21.2], [-17.6, 60, -22.8], [-17.1, 68, -24.3], [-16.85, 73, -25.2], [-16.51, 74.72, -25.4], [-15.53, 76.18, -25.6], [-14.07, 77.16, -25.8], [-12.35, 77.5, -26.0], [-6, 77.56, -26.2]];
+    const pts = [...half, [0, 77.6, -26.3], ...half.slice().reverse().map(([x, y, z]) => [-x, y, z])].map(q => P(...q));
     sweep(pts, q => q.y < 39 ? 1.15 + 0.6 * q.y / 39 : 1.75 - 0.3 * Math.min(1, (q.y - 39) / 28), 320, W); }
   // 前腳：上粗下細、略往前往外張
   for (const s of [-1, 1]) sweep([P(s * 21.5, 0.5, 25), P(s * 20.55, 20, 22.7), P(s * 19.6, 39.4, 20.4)], q => 1.15 + 0.8 * (q.y - 0.5) / 38.9, 24, W);
   // 座框：前後橫檔、兩側圓棍
   RB(g, 39.2 * sx, 2.8 * sy, 1.8 * sz, 0.5, 0, 37.9 * sy, 20.4 * sz, W);
   RB(g, 37.5 * sx, 3.4 * sy, 1.8 * sz, 0.5, 0, 37.6 * sy, -19.9 * sz, W);
-  for (const s of [-1, 1]) rod(g, new V3(s * 19.75 * sx, 36.3 * sy, 20.77 * sz), new V3(s * 18.85 * sx, 36.3 * sy, -20.27 * sz), 0.95 * sx, W);
+  for (const s of [-1, 1]) rod(g, new V3(s * 20.25 * sx, 26 * sy, 21.98 * sz), new V3(s * 19.36 * sx, 22 * sy, -22 * sz), 0.95 * sx, W);
   // 腳墊
   for (const [x, z] of [[21.5, 25], [20, -25.4]]) for (const s of [-1, 1]) C(g, 0.95 * sx, 0.95 * sx, 0.5 * sy, s * x * sx, 0.25 * sy, z * sz, Gl, 12);
+  return g;
+}
+function buildOgawaChair(it) { // 小川餐椅：全實木（白蠟木色）。雕刻過的實木坐板（兩邊大腿位置微凹、後緣兩角翹起、前緣往下收）；座下是高的前、後、側邊橫檔；前腳圓錐、上粗下細。後腳往上斜斜地變成扶手立柱，頂端喇叭狀張開接住扶手；扶手從立柱頂端往後彎成一整圈 U 形橫桿繞到椅背後面，背面有五顆木榫；彎曲的椅背板貼在橫桿前面，上緣中間微凹
+  const g = new THREE.Group(), { w, d, h } = it;
+  const W = surfMat('wood', it.color || '#e2bd94'), Wd = surfMat('wood', '#' + new THREE.Color(it.color || '#e2bd94').multiplyScalar(0.9).getHexString()), Gl = mat('#7d8a96', 0.6);
+  const sx = w / 56.0, sy = h / 72.09, sz = d / 59.98, P = (x, y, z) => new V3(x, y, z), sm = q => { q = Math.min(1, Math.max(0, q)); return q * q * (3 - 2 * q); };
+  const orient = (pos, idx, c) => { let sum = 0; const v = i => new V3(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]);
+    for (let t = 0; t < idx.length; t += 3) { const a = v(idx[t]), b = v(idx[t + 1]), e = v(idx[t + 2]), n = new V3().subVectors(b, a).cross(new V3().subVectors(e, a)); sum += n.dot(a.add(b).add(e).multiplyScalar(1 / 3).sub(c)); }
+    if (sum < 0) for (let t = 0; t < idx.length; t += 3) { const q = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = q; } };
+  const mk = (pos, uv, idx, m, map) => { if (map) for (let i = 0; i < pos.length; i += 3) { const q = map(pos[i], pos[i + 1], pos[i + 2]); pos[i] = q[0]; pos[i + 1] = q[1]; pos[i + 2] = q[2]; }
+    for (let i = 0; i < pos.length; i += 3) { pos[i] *= sx; pos[i + 1] *= sy; pos[i + 2] *= sz; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); return add(g, geo, m, 0, 0, 0); };
+  const loft = (rings, c0, c1, ctr, uvf, m, map) => { const pos = [], uv = [], idx = [], NA = rings[0].length, L = rings.length;
+    rings.forEach(r => r.forEach(q => { pos.push(q.x, q.y, q.z); uv.push(...uvf(q)); }));
+    for (let k = 0; k < L - 1; k++) for (let i = 0; i < NA; i++) { const a = k * NA + i, b = k * NA + (i + 1) % NA; idx.push(a, a + NA, b, b, a + NA, b + NA); }
+    if (c0) { const ci = pos.length / 3; pos.push(c0.x, c0.y, c0.z); uv.push(...uvf(c0)); for (let i = 0; i < NA; i++) idx.push(i, (i + 1) % NA, ci); }
+    if (c1) { const ci = pos.length / 3; pos.push(c1.x, c1.y, c1.z); uv.push(...uvf(c1)); for (let i = 0; i < NA; i++) idx.push((L - 1) * NA + i, ci, (L - 1) * NA + (i + 1) % NA); }
+    orient(pos, idx, ctr); return mk(pos, uv, idx, m, map); };
+  // 掃出木件：fr(q) 回傳 [橫向半寬, 縱向半高]；flat 時斷面固定水平（扶手橫桿），否則圓料。兩端可收圓
+  const sweep = (pts, fr, n, m, flat, round) => { const cv = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), F = flat ? null : cv.computeFrenetFrames(n, false), R = 24, len = cv.getLength(), pos = [], uv = [], idx = [], up = new V3(0, 1, 0);
+    for (let i = 0; i <= n; i++) { const u = i / n, q = cv.getPointAt(u), T = cv.getTangentAt(u); let A, Bv;
+      if (flat) { A = new V3().crossVectors(T, up).normalize(); Bv = new V3().crossVectors(A, T).normalize(); } else { A = F.normals[i]; Bv = F.binormals[i]; }
+      let [ra, rb] = fr(q, u); if (round) { const e = Math.min(u, 1 - u) * len; if (e < round) { const k = Math.sqrt(Math.max(0.3, 1 - (1 - e / round) ** 2)); ra *= k; rb *= k; } }
+      for (let j = 0; j <= R; j++) { const v = j / R * Math.PI * 2, c = Math.cos(v), s = Math.sin(v), ce = flat ? Math.sign(c) * Math.pow(Math.abs(c), 0.6) : c, se = flat ? Math.sign(s) * Math.pow(Math.abs(s), 0.6) : s;
+        pos.push(q.x + ra * ce * A.x + rb * se * Bv.x, q.y + ra * ce * A.y + rb * se * Bv.y, q.z + ra * ce * A.z + rb * se * Bv.z); uv.push(j / R * 0.3, u * len / 30); } }
+    for (let i = 1; i <= n; i++) for (let j = 1; j <= R; j++) { const a = (R + 1) * (i - 1) + (j - 1), b = (R + 1) * i + (j - 1), c = (R + 1) * i + j, e = (R + 1) * (i - 1) + j; idx.push(a, b, e, b, c, e); }
+    { const i = n >> 1, a = idx[(i * R) * 6], b = idx[(i * R) * 6 + 1], e = idx[(i * R) * 6 + 2], vv = k => new V3(pos[3 * k], pos[3 * k + 1], pos[3 * k + 2]), A0 = vv(a), nn = new V3().subVectors(vv(b), A0).cross(new V3().subVectors(vv(e), A0));
+      if (nn.dot(A0.clone().sub(cv.getPointAt((i - 1) / n))) < 0) for (let t = 0; t < idx.length; t += 3) { const q = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = q; } }
+    if (round) for (const [i0, sg] of [[0, -1], [n, 1]]) { const ci = pos.length / 3, q = cv.getPointAt(i0 / n), T = cv.getTangentAt(i0 / n); pos.push(q.x, q.y, q.z); uv.push(0.15, 0);   // 兩端封口
+      const tri = j => [i0 * (R + 1) + j, i0 * (R + 1) + j + 1, ci], vv = k => new V3(pos[3 * k], pos[3 * k + 1], pos[3 * k + 2]), [a0, b0] = tri(0), nn = new V3().subVectors(vv(b0), vv(a0)).cross(new V3().subVectors(q, vv(a0)));
+      const flip = nn.dot(T) * sg < 0; for (let j = 0; j < R; j++) { const [a, b, c] = tri(j); flip ? idx.push(a, c, b) : idx.push(a, b, c); } }
+    mk(pos, uv, idx, m); return cv; };
+  // 實木坐板：平面前寬後窄、四角圓；頂面雕刻（兩邊大腿位置微凹、兩側與後緣翹起、前緣往下收），下緣倒角
+  { const NA = 128, ZC = 4, DZ = 22, hw = z => 21.6 + (z + 18) / 44 * 2.2;
+    const ring = a => { const c = Math.cos(a), s = Math.sin(a), z = ZC + DZ * Math.sign(s) * Math.pow(Math.abs(s), s > 0 ? 0.42 : 0.32); return [hw(z) * Math.sign(c) * Math.pow(Math.abs(c), s > 0 ? 0.42 : 0.32), z]; };
+    const top = (x, z) => { const u = Math.abs(x) / hw(z), v = (z - ZC) / DZ;
+      return 44.7 + 0.9 * u ** 4 * (1 - 0.6 * Math.max(0, v)) + 1.1 * Math.max(0, -v - 0.2) ** 2 * 1.6 - 0.75 * Math.exp(-(((u - 0.45) / 0.24) ** 2)) * sm((v + 0.4) / 0.6) - 1.4 * sm((v - 0.78) / 0.22) - 0.5 * Math.max(0, -v - 0.4); };
+    const R0 = []; for (let i = 0; i < NA; i++) R0.push(ring(i / NA * Math.PI * 2));
+    const at = (q, ins, y) => { const x = q[0] * (1 - ins / 22.7), z = ZC + (q[1] - ZC) * (1 - ins / DZ); return P(x, y === null ? top(x, z) : y(x, z), z); };
+    const prof = [[4, () => 41], [1.6, () => 41.2], [0.4, () => 41.9], [0, (x, z) => top(x, z) - 1.1], [0.15, (x, z) => top(x, z) - 0.35], [0.7, null], [2, null], [4, null], [7, null], [10, null], [14, null], [18, null]];
+    loft(prof.map(([ins, y]) => R0.map(q => at(q, ins, y))), P(0, 41, ZC), P(0, top(0, ZC), ZC), P(0, 43, ZC), q => [q.x / 40, q.z / 40], W); }
+  // 座下橫檔：前、後、兩側
+  B(g, 39.4 * sx, 6.3 * sy, 2.2 * sz, 0, 37.65 * sy, 21.3 * sz, Wd);
+  B(g, 42.6 * sx, 7.3 * sy, 2.2 * sz, 0, 37.15 * sy, -19.2 * sz, Wd);
+  for (const s of [-1, 1]) { const a = new V3(s * 19.7, 0, 21.3), b = new V3(s * 21.2, 0, -19.2), m = B(g, 2 * sx, 6.5 * sy, Math.hypot(a.x - b.x, a.z - b.z) * sz, (a.x + b.x) / 2 * sx, 37.55 * sy, (a.z + b.z) / 2 * sz, Wd); m.rotation.y = Math.atan2((a.x - b.x) * sx, (a.z - b.z) * sz); }
+  // 前腳：圓錐、上粗下細
+  for (const s of [-1, 1]) sweep([P(s * 21.5, 0.5, 26.8), P(s * 21, 20, 24.1), P(s * 20.5, 40.9, 21.4)], q => { const r = 1.35 + 0.8 * (q.y - 0.5) / 40.4; return [r, r]; }, 24, W, false, 0);
+  // 後腳＋扶手立柱：從後面落地，往上斜向前，頂端喇叭狀張開
+  for (const s of [-1, 1]) sweep([P(s * 23.2, 0.5, -30.5), P(s * 22.6, 20, -24.6), P(s * 22.2, 40, -18.8), P(s * 22.6, 52, -14.8), P(s * 23.2, 62.4, -11)], q => { const r = q.y < 40 ? 1.4 + 0.65 * q.y / 40 : q.y < 56 ? 2.05 - 0.35 * (q.y - 40) / 16 : 1.7 + 1.0 * ((q.y - 56) / 6.4) ** 2; return [r, r]; }, 60, W, false, 0);
+  // 扶手橫桿：左扶手前端（立柱頂）往後彎，繞到椅背後面再到右扶手；正中最寬最高
+  const half = [[-23, 63.1, -7.2], [-23.6, 63.15, -10.5], [-24.6, 63.3, -13.6], [-25.5, 63.45, -16.5], [-24.6, 63.6, -20.6], [-21.2, 63.75, -24.2], [-14.6, 63.9, -26.9], [-7.4, 64, -28]];
+  const rail = sweep([...half, [0, 64, -28.3], ...half.slice().reverse().map(([x, y, z]) => [-x, y, z])].map(q => P(...q)), (q, u) => { const c = Math.max(0, 1 - Math.abs(q.x) / 25) ** 0.7; return [2.5 + 0.2 * c, 1.55 + 0.85 * c]; }, 200, W, true, 1.8);
+  // 背面五顆木榫
+  for (const x of [-12, -6, 0, 6, 12]) { let best = null; for (let i = 0; i <= 400; i++) { const q = rail.getPointAt(i / 400); if (q.z < -20 && (!best || Math.abs(q.x - x) < Math.abs(best.x - x))) best = q; }
+    const c = C(g, 0.45 * sx, 0.45 * sx, 0.2 * sz, best.x * sx, 63.2 * sy, (best.z - 2.62) * sz, Wd, 10); c.rotation.x = Math.PI / 2; }
+  // 椅背板：彎曲實木板，上緣中間微凹、四角圓，貼在橫桿前面
+  { const NA = 140, XR = 21, YC = 63.75, HH = 9.25, K = 0.013, ZB = -24.6;
+    const ring = a => { const c = Math.cos(a), s = Math.sin(a), x = XR * Math.sign(c) * Math.pow(Math.abs(c), 0.3); let y = YC + HH * Math.sign(s) * Math.pow(Math.abs(s), 0.3); if (s > 0) y -= 1.6 * (1 - (x / XR) ** 2); return [x, y]; };
+    const R0 = []; for (let i = 0; i < NA; i++) R0.push(ring(i / NA * Math.PI * 2));
+    const rings = [[0.5, -0.8], [0.1, -0.65], [0, 0], [0.1, 0.65], [0.5, 0.8]].map(([d0, zl]) => R0.map(q => P(q[0] * (1 - d0 / XR), YC + (q[1] - YC) * (1 - d0 / HH), zl)));
+    loft(rings, P(0, YC, -0.8), P(0, YC, 0.8), P(0, YC, 0), q => [q.y / 40, q.x / 40], W, (x, y, z) => [x, y, ZB + z + K * x * x - 0.1 * (y - 64)]); }
+  // 腳墊
+  for (const [x, z] of [[21.5, 26.8], [23.2, -30.5]]) for (const s of [-1, 1]) C(g, 1.1 * sx, 1.1 * sx, 0.5 * sy, s * x * sx, 0.25 * sy, z * sz, Gl, 12);
   return g;
 }
 function buildMiyazakiChair(it) {
@@ -5152,6 +5215,7 @@ const TYPES = {
   ownDoll:     { name: '娃娃餐椅', cat: '自家商品', w: 50, d: 49.5, h: 84, color: '#8a7868', color2: '#8a7868', color3: '#1e1e20', c1: '內側皮革（坐面與椅背正面）', c2: '外側皮革（椅背背面與椅底）', c3: '金屬腳顏色', build: buildDollChair, own: true },
   ownCY127:    { name: 'CY127餐椅', cat: '自家商品', w: 45, d: 57, h: 84.5, color: '#9c8a68', color2: '#4f4944', color3: '#1c1c1e', c1: '內側皮革（坐墊與椅背正面）', c2: '外側皮革（椅背背面）', c3: '金屬腳顏色', build: buildCY127Chair, own: true },
   ownINN:      { name: 'INN餐椅', cat: '自家商品', w: 47, d: 53, h: 79, color: '#b7a5a6', color2: '#dcae7c', c1: '布料顏色（坐墊與椅背）', c2: '木頭顏色', build: buildINNChair, own: true },
+  ownOgawa:    { name: '小川餐椅', cat: '自家商品', w: 56, d: 60, h: 73, color: '#e2bd94', c1: '木頭顏色', build: buildOgawaChair, own: true },
   ownDanishBench: { name: '丹麥長凳', cat: '自家商品', w: 150, d: 38, h: 45, color: '#a9a39c', color2: '#dcb98c', c1: '皮面顏色', c2: '木腳顏色', build: buildDanishBench, own: true },
   ownOvalSide: { name: '橢圓陶板邊几', cat: '自家商品', w: 34, d: 56, h: 52, color: '#1f1f21', color2: '#1f1f1f', c1: '桌面顏色', c2: '金屬顏色', build: buildOvalSideTable, opts: [TOPMAT_OPT], def: { topmat: 'slate' }, own: true },
   ownDali:     { name: '大理書桌', cat: '自家商品', w: 150, d: 70, h: 75, color: '#2f2b2a', color2: '#c9c8cc', color3: '#1d1e21', c1: '桌面木頭顏色', c2: '抽屜烤漆顏色', c3: '金屬顏色（把手與腳座）', build: buildDaliDesk, opts: [DESK_SIDE_OPT], def: { side: 'left' }, wall: true, own: true },
@@ -7319,7 +7383,7 @@ const SUB_ORDER = {
   '擺飾': ['掛畫', '藝術品', '花藝植栽', '香氛', '相框', '托盤收納', '餐具', '時鐘', '書本'],
 };
 const TYPE_SUB = {
-  ownRecliner: '沙發', ownDanSofa: '沙發', ownLetItBe: '沙發', ownRoundChaise: '沙發', own171: '沙發', ownAthena: '沙發', own120: '沙發', own120Ott: '沙發', ownFloatL: '沙發', ownAmis: '床台', ownMila: '床台', ownEmma: '床台', ownDanish: '餐桌', ownPencil: '餐桌', ownHeart: '餐桌', ownVChair: '餐椅', ownMiyazaki: '餐椅', ownDoll: '餐椅', ownCY127: '餐椅', ownINN: '餐椅', ownDanishBench: '長凳', ownOvalSide: '邊几', ownDali: '書桌', ownEgger: '書桌', ownHemingway: '化妝桌椅', ownPuff: '化妝桌椅', ownTawu: '床頭櫃', ownTawuBox: '床頭櫃', ownDorn: '茶几', ownAshBig: '茶几', ownAshSmall: '茶几', ashSet: '茶几', set123: '沙發', armchair: '沙發', sofa2: '沙發', sofa: '沙發', lsofa: '沙發', baysofa: '沙發',
+  ownRecliner: '沙發', ownDanSofa: '沙發', ownLetItBe: '沙發', ownRoundChaise: '沙發', own171: '沙發', ownAthena: '沙發', own120: '沙發', own120Ott: '沙發', ownFloatL: '沙發', ownAmis: '床台', ownMila: '床台', ownEmma: '床台', ownDanish: '餐桌', ownPencil: '餐桌', ownHeart: '餐桌', ownVChair: '餐椅', ownMiyazaki: '餐椅', ownDoll: '餐椅', ownCY127: '餐椅', ownINN: '餐椅', ownOgawa: '餐椅', ownDanishBench: '長凳', ownOvalSide: '邊几', ownDali: '書桌', ownEgger: '書桌', ownHemingway: '化妝桌椅', ownPuff: '化妝桌椅', ownTawu: '床頭櫃', ownTawuBox: '床頭櫃', ownDorn: '茶几', ownAshBig: '茶几', ownAshSmall: '茶几', ashSet: '茶几', set123: '沙發', armchair: '沙發', sofa2: '沙發', sofa: '沙發', lsofa: '沙發', baysofa: '沙發',
   lounge: '單椅', shellchair: '單椅', wingchair: '單椅', woodchair: '單椅', pouf: '椅凳', bench: '椅凳',
   coffee: '茶几', coffeeset: '茶几', side: '茶几', tvcab: '電視櫃',
   dining: '餐桌', round: '餐桌', chair: '餐椅', bartable: '吧檯桌', barround: '吧檯桌', barwall: '吧檯桌', barstool: '吧檯椅', barstoolBack: '吧檯椅', barstoolWood: '吧檯椅', barstoolSwivel: '吧檯椅', sideboard: '餐櫃', kitchen: '廚房',
