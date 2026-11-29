@@ -4880,8 +4880,8 @@ function buildFiaNight(it) { // 菲亞床頭櫃：霧面烤漆，兩個圓角管
 }
 function buildBeoTable(it) { // 貝歐餐桌：白紋陶板（四角圓）放在深古銅色鑄鐵框上；框是一圈很薄的橫框，四支腳都是兩片板組成的 L 形：正面那片往上用大圓弧接進長邊橫框、側面那片用較小的圓弧接進短邊橫框，兩片在外角交會成一道折線；腳往下內側收窄、腳底小圓角
   const out = new THREE.Group(), g = new THREE.Group(); out.add(g); g.scale.set(it.w / 210, it.h / 75, it.d / 100);
-  const Cer = topMat(it), M = mat(it.color2 || '#3b3835', 0.42);
-  const W = 210, D = 100, tc = 1.2, yR1 = 75 - tc, rh = 2.8, yR0 = yR1 - rh, pt = 1.6, e = 0.4;
+  const Cer = topMat(it), M = mat(it.color2 || '#46423e', 0.38);
+  const W = 210, D = 100, tc = 1.2, yR1 = 75 - tc, rh = 3, yR0 = yR1 - rh, pt = 2.3, e = 0.4;
   // 一面框：橫框＋兩端往下的腳（腳外緣垂直、內緣往下收，與橫框之間大圓弧）
   const frame = (half, wTop, wBot, R) => {
     const sh = new THREE.Shape(), xo = half - e, top = yR1 - e, bot = e, fr = 0.8;
@@ -4892,9 +4892,9 @@ function buildBeoTable(it) { // 貝歐餐桌：白紋陶板（四角圓）放在
     return yyUV(new THREE.ExtrudeGeometry(sh, { depth: pt - 2 * e, bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelSegments: 4, curveSegments: 24 }), 120);
   };
   const xc = W / 2 - 1.5, zc = D / 2 - 1.5;
-  const fg = frame(xc, 5.6, 3.6, 7);
+  const fg = frame(xc, 7.5, 5, 9);
   for (const sz of [-1, 1]) add(g, fg, M, 0, 0, sz > 0 ? zc - pt + e : -zc + e);                       // 長邊（前、後）
-  const sg = frame(zc, 4, 3.2, 5); sg.rotateY(-Math.PI / 2);
+  const sg = frame(zc, 6, 4.5, 7); sg.rotateY(-Math.PI / 2);
   for (const sx of [-1, 1]) add(g, sg, M, sx > 0 ? xc - e : -xc + pt - e, 0, 0);            // 短邊（左、右）
   // 陶板
   { const geo = yyUV(new THREE.ExtrudeGeometry(yyRR(W - 0.3, D - 0.3, 5), { depth: tc - 0.3, bevelEnabled: true, bevelThickness: 0.15, bevelSize: 0.15, bevelSegments: 3, curveSegments: 16 }), 150);
@@ -5975,7 +5975,7 @@ const TYPES = {
   ownDanish:   { name: '丹麥餐桌', cat: '自家商品', w: 180, d: 90, h: 75, color: '#f2f0ec', color2: '#dcc39c', c1: '桌面顏色', c2: '木腳顏色', build: buildDanishTable, opts: [TOPMAT_OPT], def: { topmat: 'slate' }, own: true },
   ownPencil:   { name: '鉛筆腳餐桌', cat: '自家商品', w: 150, d: 85, h: 75, color: '#f2f0ec', color2: '#1f1f1f', c1: '桌面顏色', c2: '鐵件顏色', build: buildPencilTable, opts: [TOPMAT_OPT], def: { topmat: 'slate' }, own: true },
   ownHeart:    { name: '愛心腳餐桌', cat: '自家商品', w: 240, d: 105, h: 75, color: '#6f6862', color2: '#3d322d', color3: '#1b1b1c', c1: '陶板顏色', c2: '金屬顏色', c3: '底板顏色', build: buildHeartTable, opts: [TOPMAT_OPT], def: { topmat: 'slate' }, own: true },
-  ownBeo:      { name: '貝歐餐桌', cat: '自家商品', w: 210, d: 100, h: 75, color: '#ece8e2', color2: '#3b3835', c1: '陶板顏色', c2: '鐵件顏色', build: buildBeoTable, opts: [TOPMAT_OPT], def: { topmat: 'marble' }, own: true },
+  ownBeo:      { name: '貝歐餐桌', cat: '自家商品', w: 210, d: 100, h: 75, color: '#ece8e2', color2: '#46423e', c1: '陶板顏色', c2: '鐵件顏色', build: buildBeoTable, opts: [TOPMAT_OPT], def: { topmat: 'marble' }, own: true },
   ownVChair:   { name: 'V型餐椅', cat: '自家商品', w: 46, d: 62, h: 84, color: '#b8aa9e', color2: '#dcc39c', c1: '皮面顏色', c2: '木腳顏色', build: buildVChair, own: true },
   ownMiyazaki: { name: '宮崎餐椅', cat: '自家商品', w: 50, d: 56, h: 74, color: '#a9a39c', color2: '#e6cfa6', c1: '皮面顏色', c2: '木腳顏色', build: buildMiyazakiChair, own: true },
   ownDoll:     { name: '娃娃餐椅', cat: '自家商品', w: 50, d: 49.5, h: 84, color: '#8a7868', color2: '#8a7868', color3: '#1e1e20', c1: '內側皮革（坐面與椅背正面）', c2: '外側皮革（椅背背面與椅底）', c3: '金屬腳顏色', build: buildDollChair, own: true },
