@@ -4266,7 +4266,10 @@ function buildBar215Stool(it) { // 215 型吧檯椅：一體成型的合成皮�
   // 方腳（上粗下細）：沿 a→b 擺放的四角錐台
   const sq = (a, b, t0, t1, m) => { a = sc(a); b = sc(b); const dir = new V3().subVectors(b, a), geo = new THREE.CylinderGeometry(t1 / Math.SQRT2, t0 / Math.SQRT2, dir.length(), 4, 1);
     geo.rotateY(Math.PI / 4); geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), dir.normalize())); geo.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return add(g, geo, m, 0, 0, 0); };
-  const FL = [20.4, 0, 21.4], FT = [17.4, 69.2, 18.4], RL = [20.4, 0, -24.9], RT = [17, 89.2, -23.2];   // 後腳頂端在椅背後面，橫木才看得到
+  // 橫木高度的椅背背面：zb(x)＝背面的 z（中間因椅背前凹而往後凸），橫木前面貼著它
+  const YB = 87.6, bk = (() => { let lo = 0.5, hi = 1; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; cv.getPointAt(m).y < YB ? lo = m : hi = m; } return lo; })();
+  const bc = cv.getPointAt(bk), bN = new V3().crossVectors(X, cv.getTangentAt(bk)).normalize(), zb = x => { const q = Math.min(1, Math.abs(x) / 19.5); return bc.z - bN.z * (1.9 + 2.2 * (1 - q * q)) + 0.15; };
+  const FL = [20.4, 0, 21.4], FT = [17.4, 69.2, 18.4], RL = [20.4, 0, -24.9], RT = [17, 89.2, -24.9 + (zb(17) - 1.2 + 24.9) * 89.2 / YB];   // 後腳頂端對齊橫木，緊貼在椅背後面
   const at = (A, Bp, y) => { const t = (y - A[1]) / (Bp[1] - A[1]); return [A[0] + (Bp[0] - A[0]) * t, y, A[2] + (Bp[2] - A[2]) * t]; };
   for (const sd of [-1, 1]) { sq(P(sd * FL[0], 0.4, FL[2]), P(sd * FT[0], FT[1], FT[2]), 2.7, 3.5, Wd); sq(P(sd * RL[0], 0.4, RL[2]), P(sd * RT[0], RT[1], RT[2]), 2.7, 3.4, Wd);
     for (const A of [FL, RL]) C(g, 0.9 * sx, 0.9 * sx, 0.4 * sy, sd * A[0] * sx, 0.2 * sy, A[2] * sz, Gl, 12); }
@@ -4279,12 +4282,15 @@ function buildBar215Stool(it) { // 215 型吧檯椅：一體成型的合成皮�
       sh.lineTo(-z0, 58.5); sh.closePath();
       const geo = new THREE.ExtrudeGeometry(sh, { depth: 2, bevelEnabled: false, curveSegments: 4 }); geo.rotateY(Math.PI / 2); geo.translate(sd * (f[0] - 0.4) - 1, 0, 0);
       const ps = geo.attributes.position; for (let k = 0; k < ps.count; k++) ps.setXYZ(k, ps.getX(k) * sx, ps.getY(k) * sy, ps.getZ(k) * sz); geo.computeVertexNormals(); add(g, geo, Wd, 0, 0, 0); } }
-  // 後腳頂端的橫木（撐住椅背），兩邊內角做圓
-  { const r = at(RL, RT, 87.6); B(g, 2 * r[0] * sx, 3.2 * sy, 2.4 * sz, 0, 87.6 * sy, r[2] * sz, Wd);
+  // 後腳頂端的橫木：前面順著椅背背面的弧，貼住撐著椅背；兩邊內角做圓
+  { const r = at(RL, RT, YB), xe = r[0] + 1.7, n = 24, sh = new THREE.Shape();
+    for (let k = 0; k <= n; k++) { const x = -xe + 2 * xe * k / n; k ? sh.lineTo(x * sx, -zb(x) * sz) : sh.moveTo(x * sx, -zb(x) * sz); }
+    for (let k = n; k >= 0; k--) { const x = -xe + 2 * xe * k / n; sh.lineTo(x * sx, -(zb(x) - 2.4) * sz); }
+    const bg = new THREE.ExtrudeGeometry(sh, { depth: 3.2 * sy, bevelEnabled: false }); bg.rotateX(-Math.PI / 2); bg.translate(0, (YB - 1.6) * sy, 0); add(g, bg, Wd, 0, 0, 0);
     for (const sd of [-1, 1]) { const R = 2.6, pts = [[0, 0], [R, 0]]; for (let k = 0; k <= 8; k++) { const t = k / 8 * Math.PI / 2; pts.push([R - R * Math.sin(t), -R + R * Math.cos(t)]); }   // 內角圓弧補料
       const use = sd < 0 ? pts : pts.map(([x, y]) => [-x, y]).reverse(), sh = new THREE.Shape(use.map(([x, y]) => new THREE.Vector2(x, y)));
       const geo = new THREE.ExtrudeGeometry(sh, { depth: 2.4, bevelEnabled: false }); geo.translate(0, 0, -1.2);
-      const m = add(g, geo, Wd, sd * (r[0] - 1.6) * sx, 86 * sy, r[2] * sz); m.scale.set(sx, sy, sz); } }
+      const m = add(g, geo, Wd, sd * (r[0] - 1.6) * sx, 86 * sy, (zb(r[0] - 2.9) - 1.2) * sz); m.scale.set(sx, sy, sz); } }
   // 腳踏：前面不鏽鋼扁管，兩側木橫撐
   { const f = at(FL, FT, 29.5), r = at(RL, RT, 29.5);
     RB(g, (2 * f[0] + 1) * sx, 4 * sy, 1.8 * sz, 0.6, 0, 29.5 * sy, (f[2] + 0.4) * sz, St);
@@ -4366,7 +4372,10 @@ function buildWalnutBarStool(it) { // 胡桃吧檯椅：胡桃木架＋合成皮
   const ring = a => { const c = Math.cos(a), s = Math.sin(a), n = s > 0 ? 0.5 : 0.62, z = ZC + DZ * Math.sign(s) * Math.pow(Math.abs(s), n); return [hw(z) * Math.sign(c) * Math.pow(Math.abs(c), n), z]; };
   const R0 = []; for (let i = 0; i < NA; i++) R0.push(ring(i / NA * Math.PI * 2));
   const at = (q, ins, y) => P(q[0] * (1 - ins / 20.5), y, ZC + (q[1] - ZC) * (1 - ins / DZ));
-  loft([[2, 56.6], [0.6, 56.8], [0.12, 57.5], [0, 58.6], [0.3, 59.5], [1.2, 59.9], [3, 60], [8, 60.1], [14, 60.1]].map(([d0, y]) => R0.map(q => at(q, d0, y))), P(0, 56.6, ZC), P(0, 60.1, ZC), P(0, 58, ZC), F);
+  { const lift = (z, y) => 0.8 * sm((ZC - z - 4) / 13) * sm((y - 57.5) / 2.5);                      // 後段略抬高（坐的時候往後靠）
+    const roll = (z, d0) => 0.7 * sm((z - ZC - 11) / 7) * (1 - sm((d0 - 1) / 6));                 // 前緣圓圓地往下收（像瀑布邊）
+    const top = [[2, 56.6], [0.6, 56.8], [0.12, 57.5], [0, 58.6], [0.25, 59.6], [1, 60.2], [2.2, 60.45], [4, 60.3], [7, 59.85], [10.5, 59.45], [14, 59.25], [18, 59.2]];   // 邊緣一圈略高、往中間下凹
+    loft(top.map(([d0, y]) => R0.map(q => { const v = at(q, d0, y); v.y += lift(v.z, y) - (y > 58 ? roll(v.z, d0) : 0); return v; })), P(0, 56.6, ZC), P(0, 59.2, ZC), P(0, 58, ZC), F); }
   loft([[4, 53.6], [1.6, 53.75], [0.9, 54.3], [0.8, 55.4], [0.8, 56.7], [3, 56.7]].map(([d0, y]) => R0.map(q => at(q, d0, y))), P(0, 53.6, ZC), P(0, 56.7, ZC), P(0, 55, ZC), W);
   // 腳：圓、上粗下細、往外張，頂端放粗圓順地接進座框
   const FL = [21.5, 0.4, 24.5], FT = [17.2, 55, 13.5], RL = [21.5, 0.4, -26.5], RT = [16.6, 55, -7.5];
