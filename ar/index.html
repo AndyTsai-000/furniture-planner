@@ -1842,6 +1842,7 @@ $('cbWall').onclick = () => {
 };
 addEventListener('keydown', e => {
   if (!$('combo').classList.contains('show') || !CB.sel || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); $('cbDel').click(); return; }
   const k = { ArrowLeft: '-1,0,0', ArrowRight: '1,0,0', ArrowUp: '0,-1,0', ArrowDown: '0,1,0' }[e.key]; if (!k) return;
   e.preventDefault(); const b = document.querySelector(`#cbSel [data-mv="${k}"]`); if (b) b.click();
 });
@@ -1874,7 +1875,9 @@ function cbTip() {
 function cbBuildSoon(ms = 500) { clearTimeout(CB.timer); CB.timer = setTimeout(cbBuild, ms); $('cbBusy').classList.toggle('show', CB.items.length > 0); }
 async function cbBuild() {
   const seq = ++CB.seq;
-  if (!CB.items.length) { $('cbBusy').classList.remove('show'); $('cv').removeAttribute('src'); CB.url = ''; return; }
+  if (!CB.items.length) {   // 全部刪光：model-viewer 拿掉 src 仍會留著舊畫面，所以把 3D 藏起來
+    $('cbBusy').classList.remove('show'); $('cv').style.visibility = 'hidden'; $('cbOrient').style.visibility = 'hidden';
+    const old = CB.url; $('cv').removeAttribute('src'); CB.url = ''; if (old) setTimeout(() => URL.revokeObjectURL(old), 3000); return; }
   CB.busyAt = Date.now();
   try {
     const { E, root, cx, cz } = await comboRoot(CB.items, CB.room, frameOn, () => seq !== CB.seq);
@@ -1883,7 +1886,7 @@ async function cbBuild() {
     const buf = await new E.GLTFExporter().parseAsync(root, { binary: true, onlyVisible: true, maxTextureSize: 1024 });
     if (seq !== CB.seq) return;
     const old = CB.url; CB.url = URL.createObjectURL(new Blob([buf], { type: 'model/gltf-binary' }));
-    $('cv').addEventListener('load', () => { if (seq === CB.seq) { CB.c0 = c0; cbTip(); } if (IS_IOS) setTimeout(() => usdzOf($('cv'), ORI.cv, cbArOff()).catch(() => {}), 300); if (seq === CB.seq) $('cbBusy').classList.remove('show'); if (old) setTimeout(() => URL.revokeObjectURL(old), 3000); }, { once: true });
+    $('cv').addEventListener('load', () => { if (seq === CB.seq) { CB.c0 = c0; cbTip(); $('cv').style.visibility = ''; $('cbOrient').style.visibility = ''; } if (IS_IOS) setTimeout(() => usdzOf($('cv'), ORI.cv, cbArOff()).catch(() => {}), 300); if (seq === CB.seq) $('cbBusy').classList.remove('show'); if (old) setTimeout(() => URL.revokeObjectURL(old), 3000); }, { once: true });
     $('cv').src = CB.url;
   } catch (e) { console.error(e); if (seq === CB.seq) { $('cbBusy').classList.remove('show'); toast('3D 更新失敗'); } }
 }
