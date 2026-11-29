@@ -4266,7 +4266,7 @@ function buildBar215Stool(it) { // 215 型吧檯椅：一體成型的合成皮�
   // 方腳（上粗下細）：沿 a→b 擺放的四角錐台
   const sq = (a, b, t0, t1, m) => { a = sc(a); b = sc(b); const dir = new V3().subVectors(b, a), geo = new THREE.CylinderGeometry(t1 / Math.SQRT2, t0 / Math.SQRT2, dir.length(), 4, 1);
     geo.rotateY(Math.PI / 4); geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), dir.normalize())); geo.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return add(g, geo, m, 0, 0, 0); };
-  const FL = [20.4, 0, 21.4], FT = [17.4, 69.2, 18.4], RL = [20.4, 0, -24.9], RT = [17, 89.2, -20.3];
+  const FL = [20.4, 0, 21.4], FT = [17.4, 69.2, 18.4], RL = [20.4, 0, -24.9], RT = [17, 89.2, -23.2];   // 後腳頂端在椅背後面，橫木才看得到
   const at = (A, Bp, y) => { const t = (y - A[1]) / (Bp[1] - A[1]); return [A[0] + (Bp[0] - A[0]) * t, y, A[2] + (Bp[2] - A[2]) * t]; };
   for (const sd of [-1, 1]) { sq(P(sd * FL[0], 0.4, FL[2]), P(sd * FT[0], FT[1], FT[2]), 2.7, 3.5, Wd); sq(P(sd * RL[0], 0.4, RL[2]), P(sd * RT[0], RT[1], RT[2]), 2.7, 3.4, Wd);
     for (const A of [FL, RL]) C(g, 0.9 * sx, 0.9 * sx, 0.4 * sy, sd * A[0] * sx, 0.2 * sy, A[2] * sz, Gl, 12); }
@@ -4280,11 +4280,11 @@ function buildBar215Stool(it) { // 215 型吧檯椅：一體成型的合成皮�
       const geo = new THREE.ExtrudeGeometry(sh, { depth: 2, bevelEnabled: false, curveSegments: 4 }); geo.rotateY(Math.PI / 2); geo.translate(sd * (f[0] - 0.4) - 1, 0, 0);
       const ps = geo.attributes.position; for (let k = 0; k < ps.count; k++) ps.setXYZ(k, ps.getX(k) * sx, ps.getY(k) * sy, ps.getZ(k) * sz); geo.computeVertexNormals(); add(g, geo, Wd, 0, 0, 0); } }
   // 後腳頂端的橫木（撐住椅背），兩邊內角做圓
-  { const r = at(RL, RT, 87.9); B(g, 2 * r[0] * sx, 2.6 * sy, 2.4 * sz, 0, 87.9 * sy, r[2] * sz, Wd);
+  { const r = at(RL, RT, 87.6); B(g, 2 * r[0] * sx, 3.2 * sy, 2.4 * sz, 0, 87.6 * sy, r[2] * sz, Wd);
     for (const sd of [-1, 1]) { const R = 2.6, pts = [[0, 0], [R, 0]]; for (let k = 0; k <= 8; k++) { const t = k / 8 * Math.PI / 2; pts.push([R - R * Math.sin(t), -R + R * Math.cos(t)]); }   // 內角圓弧補料
       const use = sd < 0 ? pts : pts.map(([x, y]) => [-x, y]).reverse(), sh = new THREE.Shape(use.map(([x, y]) => new THREE.Vector2(x, y)));
       const geo = new THREE.ExtrudeGeometry(sh, { depth: 2.4, bevelEnabled: false }); geo.translate(0, 0, -1.2);
-      const m = add(g, geo, Wd, sd * (r[0] - 1.6) * sx, 86.6 * sy, r[2] * sz); m.scale.set(sx, sy, sz); } }
+      const m = add(g, geo, Wd, sd * (r[0] - 1.6) * sx, 86 * sy, r[2] * sz); m.scale.set(sx, sy, sz); } }
   // 腳踏：前面不鏽鋼扁管，兩側木橫撐
   { const f = at(FL, FT, 29.5), r = at(RL, RT, 29.5);
     RB(g, (2 * f[0] + 1) * sx, 4 * sy, 1.8 * sz, 0.6, 0, 29.5 * sy, (f[2] + 0.4) * sz, St);
