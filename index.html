@@ -4033,6 +4033,60 @@ function buildCY127Chair(it) { // CY127 餐椅：厚坐墊（前寬後窄、後�
       lg.scale(0.78, 1, 1); lg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), dir.clone().normalize())); lg.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); add(g, lg, M, 0, 0, 0); C(g, 0.8, 0.8, 0.9, a.x, 0.45, a.z, Gl, 10); }); }
   return g;
 }
+function buildINNChair(it) { // INN 餐椅：實木（白蠟木色）框架＋布面。後腳一路往上變成椅背立柱，頂端圓角彎過來成一支提把橫桿；提把下方是一片往前包的彎曲合板椅背（背面木皮、正面布面軟墊，上緣平、下緣圓）。厚布面坐墊前寬後窄、四角圓，下面是前後橫檔與兩側圓棍；四支圓腳上粗下細、略往外張，腳底黑色腳墊
+  const g = new THREE.Group(), { w, d, h } = it;
+  const F = fabMat(it), W = surfMat('wood', it.color2 || '#d9a877'), Gl = mat('#222222', 0.7);
+  const sx = w / 46.65, sy = h / 79.05, sz = d / 52.7, P = (x, y, z) => new V3(x, y, z);
+  const orient = (pos, idx, c) => { let sum = 0; const v = i => new V3(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]);
+    for (let t = 0; t < idx.length; t += 3) { const a = v(idx[t]), b = v(idx[t + 1]), e = v(idx[t + 2]), n = new V3().subVectors(b, a).cross(new V3().subVectors(e, a)); sum += n.dot(a.add(b).add(e).multiplyScalar(1 / 3).sub(c)); }
+    if (sum < 0) for (let t = 0; t < idx.length; t += 3) { const q = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = q; } };
+  const mk = (pos, uv, idx, m, map) => { if (map) for (let i = 0; i < pos.length; i += 3) { const q = map(pos[i], pos[i + 1], pos[i + 2]); pos[i] = q[0]; pos[i + 1] = q[1]; pos[i + 2] = q[2]; }
+    for (let i = 0; i < pos.length; i += 3) { pos[i] *= sx; pos[i + 1] *= sy; pos[i + 2] *= sz; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); return add(g, geo, m, 0, 0, 0); };
+  // 一圈一圈的輪廓串成封閉的形體（頭尾可加蓋）
+  const loft = (rings, c0, c1, ctr, uvf, m, map) => { const pos = [], uv = [], idx = [], NA = rings[0].length, L = rings.length;
+    rings.forEach(r => r.forEach(q => { pos.push(q.x, q.y, q.z); uv.push(...uvf(q)); }));
+    for (let k = 0; k < L - 1; k++) for (let i = 0; i < NA; i++) { const a = k * NA + i, b = k * NA + (i + 1) % NA; idx.push(a, a + NA, b, b, a + NA, b + NA); }
+    if (c0) { const ci = pos.length / 3; pos.push(c0.x, c0.y, c0.z); uv.push(...uvf(c0)); for (let i = 0; i < NA; i++) idx.push(i, (i + 1) % NA, ci); }
+    if (c1) { const ci = pos.length / 3; pos.push(c1.x, c1.y, c1.z); uv.push(...uvf(c1)); for (let i = 0; i < NA; i++) idx.push((L - 1) * NA + i, ci, (L - 1) * NA + (i + 1) % NA); }
+    orient(pos, idx, ctr); return mk(pos, uv, idx, m, map); };
+  // 沿曲線掃出圓木件，粗細隨高度變（上粗下細）
+  const sweep = (pts, rf, n, m) => { const cv = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), fr = cv.computeFrenetFrames(n, false), R = 16, len = cv.getLength(), pos = [], uv = [], idx = [];
+    for (let i = 0; i <= n; i++) { const q = cv.getPointAt(i / n), r = rf(q), N = fr.normals[i], Bn = fr.binormals[i];
+      for (let j = 0; j <= R; j++) { const v = j / R * Math.PI * 2, sn = Math.sin(v), cs = -Math.cos(v); pos.push(q.x + r * (cs * N.x + sn * Bn.x), q.y + r * (cs * N.y + sn * Bn.y), q.z + r * (cs * N.z + sn * Bn.z)); uv.push(j / R * 0.3, i / n * len / 30); } }
+    for (let i = 1; i <= n; i++) for (let j = 1; j <= R; j++) { const a = (R + 1) * (i - 1) + (j - 1), b = (R + 1) * i + (j - 1), c = (R + 1) * i + j, e = (R + 1) * (i - 1) + j; idx.push(a, b, e, b, c, e); }
+    return mk(pos, uv, idx, m); };
+  // 坐墊：前寬後窄、四角圓，邊緣整圈圓弧，頂面微微鼓起
+  { const NA = 112, ZC = 3, DZ = 21, hw = z => 20.3 + (z + 18) / 38 * 4.4;
+    const ring = a => { const c = Math.cos(a), s = Math.sin(a), z = ZC + DZ * Math.sign(s) * Math.pow(Math.abs(s), s > 0 ? 0.62 : 0.5); return [hw(z) * Math.sign(c) * Math.pow(Math.abs(c), s > 0 ? 0.62 : 0.5), z]; };
+    const R0 = []; for (let i = 0; i < NA; i++) R0.push(ring(i / NA * Math.PI * 2));
+    const prof = [[3, 39.4], [1.1, 39.6], [0.25, 40.4], [0, 41.8], [0.2, 43.2], [0.9, 44.2], [2.4, 44.75], [5, 45.0], [10, 45.15]];
+    const rings = prof.map(([ins, y]) => R0.map(([x, z]) => P(x * (1 - ins / 22), y, ZC + (z - ZC) * (1 - ins / DZ))));
+    loft(rings, P(0, 39.4, ZC), P(0, 45.2, ZC), P(0, 42, ZC), q => [q.x / 40, q.z / 40], F); }
+  // 椅背：彎曲合板（背面木皮）＋正面布面軟墊。外形上緣平、下緣圓；平面上兩側往前包，整片略往後仰
+  { const NA = 128, YC = 66, HT = 8.2, HB = 10, XR = 21, K = 0.0102, ZB = -21.9;
+    const bring = a => { const c = Math.cos(a), s = Math.sin(a); return [XR * Math.sign(c) * Math.pow(Math.abs(c), s > 0 ? 0.4 : 0.72), s > 0 ? YC + HT * Math.pow(s, 0.4) : YC - HB * Math.pow(-s, 0.95)]; };
+    const R0 = []; for (let i = 0; i < NA; i++) R0.push(bring(i / NA * Math.PI * 2));
+    const ins = (q, d0, k) => P(q[0] * k * (1 - d0 / XR), YC + (q[1] - YC) * (1 - d0 / (q[1] > YC ? HT : HB)), 0);
+    const bend = (x, y, z) => [x, y, ZB + z + K * x * x - 0.12 * (y - 65)];
+    const shell = [[0.5, 0], [0.1, -0.12], [0, -0.6], [0.1, -1.08], [0.5, -1.2]].map(([d0, zl]) => R0.map(q => { const v = ins(q, d0, 1); v.z = zl; return v; }));
+    loft(shell, P(0, YC, 0), P(0, YC, -1.2), P(0, YC, -0.6), q => [q.x / 40, q.y / 40], W, bend);
+    const pad = [[0, 0], [0.1, 0.9], [0.45, 1.8], [1.1, 2.5], [2.3, 2.95], [4.5, 3.15]].map(([d0, zl]) => R0.map(q => { const v = ins(q, d0, 0.962); v.z = zl; return v; }));
+    loft(pad, null, P(0, YC, 3.2), P(0, YC, 1), q => [q.x / 40, q.y / 40], F, bend); }
+  // 後腳＋椅背立柱＋提把：一支連續的圓木從左腳底往上、圓角彎過頂端，再下到右腳底
+  { const half = [[-20, 0.5, -25.4], [-19.6, 13, -23.6], [-19.25, 26, -21.7], [-18.75, 39, -19.9], [-18.2, 50, -20.3], [-17.6, 60, -21.1], [-17.1, 68, -21.9], [-16.85, 73, -22.5], [-16.51, 74.72, -22.6], [-15.53, 76.18, -22.75], [-14.07, 77.16, -22.9], [-12.35, 77.5, -23.0], [-6, 77.56, -23.2]];
+    const pts = [...half, [0, 77.6, -23.3], ...half.slice().reverse().map(([x, y, z]) => [-x, y, z])].map(q => P(...q));
+    sweep(pts, q => q.y < 39 ? 1.15 + 0.6 * q.y / 39 : 1.75 - 0.3 * Math.min(1, (q.y - 39) / 28), 320, W); }
+  // 前腳：上粗下細、略往前往外張
+  for (const s of [-1, 1]) sweep([P(s * 21.5, 0.5, 25), P(s * 20.55, 20, 22.7), P(s * 19.6, 39.4, 20.4)], q => 1.15 + 0.8 * (q.y - 0.5) / 38.9, 24, W);
+  // 座框：前後橫檔、兩側圓棍
+  RB(g, 39.2 * sx, 2.8 * sy, 1.8 * sz, 0.5, 0, 37.9 * sy, 20.4 * sz, W);
+  RB(g, 37.5 * sx, 3.4 * sy, 1.8 * sz, 0.5, 0, 37.6 * sy, -19.9 * sz, W);
+  for (const s of [-1, 1]) rod(g, new V3(s * 19.75 * sx, 36.3 * sy, 20.77 * sz), new V3(s * 18.85 * sx, 36.3 * sy, -20.27 * sz), 0.95 * sx, W);
+  // 腳墊
+  for (const [x, z] of [[21.5, 25], [20, -25.4]]) for (const s of [-1, 1]) C(g, 0.95 * sx, 0.95 * sx, 0.5 * sy, s * x * sx, 0.25 * sy, z * sz, Gl, 12);
+  return g;
+}
 function buildMiyazakiChair(it) {
   const g = new THREE.Group(), { w, d, h } = it;
   const S = fabMat(it), L = surfMat('wood', it.color2), pad = mat('#2b2b2b', 0.8);
@@ -5097,6 +5151,7 @@ const TYPES = {
   ownMiyazaki: { name: '宮崎餐椅', cat: '自家商品', w: 50, d: 56, h: 74, color: '#a9a39c', color2: '#e6cfa6', c1: '皮面顏色', c2: '木腳顏色', build: buildMiyazakiChair, own: true },
   ownDoll:     { name: '娃娃餐椅', cat: '自家商品', w: 50, d: 49.5, h: 84, color: '#8a7868', color2: '#8a7868', color3: '#1e1e20', c1: '內側皮革（坐面與椅背正面）', c2: '外側皮革（椅背背面與椅底）', c3: '金屬腳顏色', build: buildDollChair, own: true },
   ownCY127:    { name: 'CY127餐椅', cat: '自家商品', w: 45, d: 57, h: 84.5, color: '#9c8a68', color2: '#4f4944', color3: '#1c1c1e', c1: '內側皮革（坐墊與椅背正面）', c2: '外側皮革（椅背背面）', c3: '金屬腳顏色', build: buildCY127Chair, own: true },
+  ownINN:      { name: 'INN餐椅', cat: '自家商品', w: 47, d: 53, h: 79, color: '#b7a5a6', color2: '#dcae7c', c1: '布料顏色（坐墊與椅背）', c2: '木頭顏色', build: buildINNChair, own: true },
   ownDanishBench: { name: '丹麥長凳', cat: '自家商品', w: 150, d: 38, h: 45, color: '#a9a39c', color2: '#dcb98c', c1: '皮面顏色', c2: '木腳顏色', build: buildDanishBench, own: true },
   ownOvalSide: { name: '橢圓陶板邊几', cat: '自家商品', w: 34, d: 56, h: 52, color: '#1f1f21', color2: '#1f1f1f', c1: '桌面顏色', c2: '金屬顏色', build: buildOvalSideTable, opts: [TOPMAT_OPT], def: { topmat: 'slate' }, own: true },
   ownDali:     { name: '大理書桌', cat: '自家商品', w: 150, d: 70, h: 75, color: '#2f2b2a', color2: '#c9c8cc', color3: '#1d1e21', c1: '桌面木頭顏色', c2: '抽屜烤漆顏色', c3: '金屬顏色（把手與腳座）', build: buildDaliDesk, opts: [DESK_SIDE_OPT], def: { side: 'left' }, wall: true, own: true },
@@ -5287,7 +5342,7 @@ const LEGMAT_OPT = { key: 'legmat', label: '腳材質', list: LEGMATS };
 const POT_OPT = { key: 'potmat', label: '盆器材質', list: [opt('ceramic', '陶瓷'), opt('cement', '水泥'), opt('rattan', '藤編')] };
 const CAB_TOP = { key: 'topmat', label: '檯面材質', list: TOPMAT_LIST, c3: '檯面顏色' };
 const EXTRA_OPTS = {
-  ownRecliner: [FABRIC_OPT], ownDanSofa: [FABRIC_OPT], ownLetItBe: [FABRIC_OPT], ownRoundChaise: [FABRIC_OPT], own171: [FABRIC_OPT], ownAthena: [FABRIC_OPT], own120: [FABRIC_OPT], own120Ott: [FABRIC_OPT], ownFloatL: [FABRIC_OPT], ownAmis: [FABRIC_OPT], ownMila: [FABRIC_OPT], ownEmma: [FABRIC_OPT], ownVChair: [FABRIC_OPT], ownMiyazaki: [FABRIC_OPT], ownDoll: [FABRIC_OPT], ownCY127: [FABRIC_OPT], ownDanishBench: [FABRIC_OPT], armchair: [FABRIC_OPT], sofa2: [FABRIC_OPT], sofa: [FABRIC_OPT], lsofa: [FABRIC_OPT], baysofa: [FABRIC_OPT],
+  ownRecliner: [FABRIC_OPT], ownDanSofa: [FABRIC_OPT], ownLetItBe: [FABRIC_OPT], ownRoundChaise: [FABRIC_OPT], own171: [FABRIC_OPT], ownAthena: [FABRIC_OPT], own120: [FABRIC_OPT], own120Ott: [FABRIC_OPT], ownFloatL: [FABRIC_OPT], ownAmis: [FABRIC_OPT], ownMila: [FABRIC_OPT], ownEmma: [FABRIC_OPT], ownVChair: [FABRIC_OPT], ownMiyazaki: [FABRIC_OPT], ownDoll: [FABRIC_OPT], ownCY127: [FABRIC_OPT], ownINN: [FABRIC_OPT], ownDanishBench: [FABRIC_OPT], armchair: [FABRIC_OPT], sofa2: [FABRIC_OPT], sofa: [FABRIC_OPT], lsofa: [FABRIC_OPT], baysofa: [FABRIC_OPT],
   lounge: [FABRIC_OPT], shellchair: [FABRIC_OPT], wingchair: [FABRIC_OPT], woodchair: [FABRIC_OPT], pouf: [FABRIC_OPT], bench: [FABRIC_OPT],
   chair: [FABRIC_OPT, LEGMAT_OPT], barstool: [FABRIC_OPT], barstoolBack: [FABRIC_OPT], barstoolWood: [FABRIC_OPT], barstoolSwivel: [FABRIC_OPT], barisland: [BODYMAT_OPT, CAB_TOP], vstool: [FABRIC_OPT], ownPuff: [FABRIC_OPT], office: [FABRIC_OPT], desk: [LEGMAT_OPT], plant: [POT_OPT],
   bed: [FRAMEMAT_OPT], queen: [FRAMEMAT_OPT], single: [FRAMEMAT_OPT],
@@ -5296,7 +5351,7 @@ const EXTRA_OPTS = {
 };
 const EXTRA_DEF = { // 白色系櫃體預設烤漆，木色系預設木頭；檯面顏色預設同櫃體
   own171: { fabric: 'leather' }, ownAthena: { fabric: 'leather' }, barstool: { fabric: 'leather' }, barstoolBack: { fabric: 'fabric' }, barstoolWood: { fabric: 'leather' }, barstoolSwivel: { fabric: 'leather' }, barisland: { bodymat: 'lacquer', topmat: 'slate' },
-  ownVChair: { fabric: 'leather' }, ownMiyazaki: { fabric: 'leather' }, ownDoll: { fabric: 'leather' }, ownCY127: { fabric: 'leather' }, ownDanishBench: { fabric: 'leather' },
+  ownVChair: { fabric: 'leather' }, ownMiyazaki: { fabric: 'leather' }, ownDoll: { fabric: 'leather' }, ownCY127: { fabric: 'leather' }, ownINN: { fabric: 'fabric' }, ownDanishBench: { fabric: 'leather' },
   tvcab: { bodymat: 'lacquer' }, cabinet: { bodymat: 'lacquer' }, wardrobe: { bodymat: 'lacquer' }, slidewardrobe: { bodymat: 'lacquer' },
   kitchen: { bodymat: 'lacquer' }, vanity: { bodymat: 'lacquer' },
 };
@@ -7264,7 +7319,7 @@ const SUB_ORDER = {
   '擺飾': ['掛畫', '藝術品', '花藝植栽', '香氛', '相框', '托盤收納', '餐具', '時鐘', '書本'],
 };
 const TYPE_SUB = {
-  ownRecliner: '沙發', ownDanSofa: '沙發', ownLetItBe: '沙發', ownRoundChaise: '沙發', own171: '沙發', ownAthena: '沙發', own120: '沙發', own120Ott: '沙發', ownFloatL: '沙發', ownAmis: '床台', ownMila: '床台', ownEmma: '床台', ownDanish: '餐桌', ownPencil: '餐桌', ownHeart: '餐桌', ownVChair: '餐椅', ownMiyazaki: '餐椅', ownDoll: '餐椅', ownCY127: '餐椅', ownDanishBench: '長凳', ownOvalSide: '邊几', ownDali: '書桌', ownEgger: '書桌', ownHemingway: '化妝桌椅', ownPuff: '化妝桌椅', ownTawu: '床頭櫃', ownTawuBox: '床頭櫃', ownDorn: '茶几', ownAshBig: '茶几', ownAshSmall: '茶几', ashSet: '茶几', set123: '沙發', armchair: '沙發', sofa2: '沙發', sofa: '沙發', lsofa: '沙發', baysofa: '沙發',
+  ownRecliner: '沙發', ownDanSofa: '沙發', ownLetItBe: '沙發', ownRoundChaise: '沙發', own171: '沙發', ownAthena: '沙發', own120: '沙發', own120Ott: '沙發', ownFloatL: '沙發', ownAmis: '床台', ownMila: '床台', ownEmma: '床台', ownDanish: '餐桌', ownPencil: '餐桌', ownHeart: '餐桌', ownVChair: '餐椅', ownMiyazaki: '餐椅', ownDoll: '餐椅', ownCY127: '餐椅', ownINN: '餐椅', ownDanishBench: '長凳', ownOvalSide: '邊几', ownDali: '書桌', ownEgger: '書桌', ownHemingway: '化妝桌椅', ownPuff: '化妝桌椅', ownTawu: '床頭櫃', ownTawuBox: '床頭櫃', ownDorn: '茶几', ownAshBig: '茶几', ownAshSmall: '茶几', ashSet: '茶几', set123: '沙發', armchair: '沙發', sofa2: '沙發', sofa: '沙發', lsofa: '沙發', baysofa: '沙發',
   lounge: '單椅', shellchair: '單椅', wingchair: '單椅', woodchair: '單椅', pouf: '椅凳', bench: '椅凳',
   coffee: '茶几', coffeeset: '茶几', side: '茶几', tvcab: '電視櫃',
   dining: '餐桌', round: '餐桌', chair: '餐椅', bartable: '吧檯桌', barround: '吧檯桌', barwall: '吧檯桌', barstool: '吧檯椅', barstoolBack: '吧檯椅', barstoolWood: '吧檯椅', barstoolSwivel: '吧檯椅', sideboard: '餐櫃', kitchen: '廚房',
