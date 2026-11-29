@@ -3578,7 +3578,10 @@ function buildBar215Stool(it) { // 215 型吧檯椅：一體成型的合成皮�
   // 方腳（上粗下細）：沿 a→b 擺放的四角錐台
   const sq = (a, b, t0, t1, m) => { a = sc(a); b = sc(b); const dir = new V3().subVectors(b, a), geo = new THREE.CylinderGeometry(t1 / Math.SQRT2, t0 / Math.SQRT2, dir.length(), 4, 1);
     geo.rotateY(Math.PI / 4); geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), dir.normalize())); geo.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return add(g, geo, m, 0, 0, 0); };
-  const FL = [20.4, 0, 21.4], FT = [17.4, 69.2, 18.4], RL = [20.4, 0, -24.9], RT = [17, 89.2, -23.2];   // 後腳頂端在椅背後面，橫木才看得到
+  // 橫木高度的椅背背面：zb(x)＝背面的 z（中間因椅背前凹而往後凸），橫木前面貼著它
+  const YB = 87.6, bk = (() => { let lo = 0.5, hi = 1; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; cv.getPointAt(m).y < YB ? lo = m : hi = m; } return lo; })();
+  const bc = cv.getPointAt(bk), bN = new V3().crossVectors(X, cv.getTangentAt(bk)).normalize(), zb = x => { const q = Math.min(1, Math.abs(x) / 19.5); return bc.z - bN.z * (1.9 + 2.2 * (1 - q * q)) + 0.15; };
+  const FL = [20.4, 0, 21.4], FT = [17.4, 69.2, 18.4], RL = [20.4, 0, -24.9], RT = [17, 89.2, -24.9 + (zb(17) - 1.2 + 24.9) * 89.2 / YB];   // 後腳頂端對齊橫木，緊貼在椅背後面
   const at = (A, Bp, y) => { const t = (y - A[1]) / (Bp[1] - A[1]); return [A[0] + (Bp[0] - A[0]) * t, y, A[2] + (Bp[2] - A[2]) * t]; };
   for (const sd of [-1, 1]) { sq(P(sd * FL[0], 0.4, FL[2]), P(sd * FT[0], FT[1], FT[2]), 2.7, 3.5, Wd); sq(P(sd * RL[0], 0.4, RL[2]), P(sd * RT[0], RT[1], RT[2]), 2.7, 3.4, Wd);
     for (const A of [FL, RL]) C(g, 0.9 * sx, 0.9 * sx, 0.4 * sy, sd * A[0] * sx, 0.2 * sy, A[2] * sz, Gl, 12); }
@@ -3591,12 +3594,15 @@ function buildBar215Stool(it) { // 215 型吧檯椅：一體成型的合成皮�
       sh.lineTo(-z0, 58.5); sh.closePath();
       const geo = new THREE.ExtrudeGeometry(sh, { depth: 2, bevelEnabled: false, curveSegments: 4 }); geo.rotateY(Math.PI / 2); geo.translate(sd * (f[0] - 0.4) - 1, 0, 0);
       const ps = geo.attributes.position; for (let k = 0; k < ps.count; k++) ps.setXYZ(k, ps.getX(k) * sx, ps.getY(k) * sy, ps.getZ(k) * sz); geo.computeVertexNormals(); add(g, geo, Wd, 0, 0, 0); } }
-  // 後腳頂端的橫木（撐住椅背），兩邊內角做圓
-  { const r = at(RL, RT, 87.6); B(g, 2 * r[0] * sx, 3.2 * sy, 2.4 * sz, 0, 87.6 * sy, r[2] * sz, Wd);
+  // 後腳頂端的橫木：前面順著椅背背面的弧，貼住撐著椅背；兩邊內角做圓
+  { const r = at(RL, RT, YB), xe = r[0] + 1.7, n = 24, sh = new THREE.Shape();
+    for (let k = 0; k <= n; k++) { const x = -xe + 2 * xe * k / n; k ? sh.lineTo(x * sx, -zb(x) * sz) : sh.moveTo(x * sx, -zb(x) * sz); }
+    for (let k = n; k >= 0; k--) { const x = -xe + 2 * xe * k / n; sh.lineTo(x * sx, -(zb(x) - 2.4) * sz); }
+    const bg = new THREE.ExtrudeGeometry(sh, { depth: 3.2 * sy, bevelEnabled: false }); bg.rotateX(-Math.PI / 2); bg.translate(0, (YB - 1.6) * sy, 0); add(g, bg, Wd, 0, 0, 0);
     for (const sd of [-1, 1]) { const R = 2.6, pts = [[0, 0], [R, 0]]; for (let k = 0; k <= 8; k++) { const t = k / 8 * Math.PI / 2; pts.push([R - R * Math.sin(t), -R + R * Math.cos(t)]); }   // 內角圓弧補料
       const use = sd < 0 ? pts : pts.map(([x, y]) => [-x, y]).reverse(), sh = new THREE.Shape(use.map(([x, y]) => new THREE.Vector2(x, y)));
       const geo = new THREE.ExtrudeGeometry(sh, { depth: 2.4, bevelEnabled: false }); geo.translate(0, 0, -1.2);
-      const m = add(g, geo, Wd, sd * (r[0] - 1.6) * sx, 86 * sy, r[2] * sz); m.scale.set(sx, sy, sz); } }
+      const m = add(g, geo, Wd, sd * (r[0] - 1.6) * sx, 86 * sy, (zb(r[0] - 2.9) - 1.2) * sz); m.scale.set(sx, sy, sz); } }
   // 腳踏：前面不鏽鋼扁管，兩側木橫撐
   { const f = at(FL, FT, 29.5), r = at(RL, RT, 29.5);
     RB(g, (2 * f[0] + 1) * sx, 4 * sy, 1.8 * sz, 0.6, 0, 29.5 * sy, (f[2] + 0.4) * sz, St);
@@ -3678,7 +3684,10 @@ function buildWalnutBarStool(it) { // 胡桃吧檯椅：胡桃木架＋合成皮
   const ring = a => { const c = Math.cos(a), s = Math.sin(a), n = s > 0 ? 0.5 : 0.62, z = ZC + DZ * Math.sign(s) * Math.pow(Math.abs(s), n); return [hw(z) * Math.sign(c) * Math.pow(Math.abs(c), n), z]; };
   const R0 = []; for (let i = 0; i < NA; i++) R0.push(ring(i / NA * Math.PI * 2));
   const at = (q, ins, y) => P(q[0] * (1 - ins / 20.5), y, ZC + (q[1] - ZC) * (1 - ins / DZ));
-  loft([[2, 56.6], [0.6, 56.8], [0.12, 57.5], [0, 58.6], [0.3, 59.5], [1.2, 59.9], [3, 60], [8, 60.1], [14, 60.1]].map(([d0, y]) => R0.map(q => at(q, d0, y))), P(0, 56.6, ZC), P(0, 60.1, ZC), P(0, 58, ZC), F);
+  { const lift = (z, y) => 0.8 * sm((ZC - z - 4) / 13) * sm((y - 57.5) / 2.5);                      // 後段略抬高（坐的時候往後靠）
+    const roll = (z, d0) => 0.7 * sm((z - ZC - 11) / 7) * (1 - sm((d0 - 1) / 6));                 // 前緣圓圓地往下收（像瀑布邊）
+    const top = [[2, 56.6], [0.6, 56.8], [0.12, 57.5], [0, 58.6], [0.25, 59.6], [1, 60.2], [2.2, 60.45], [4, 60.3], [7, 59.85], [10.5, 59.45], [14, 59.25], [18, 59.2]];   // 邊緣一圈略高、往中間下凹
+    loft(top.map(([d0, y]) => R0.map(q => { const v = at(q, d0, y); v.y += lift(v.z, y) - (y > 58 ? roll(v.z, d0) : 0); return v; })), P(0, 56.6, ZC), P(0, 59.2, ZC), P(0, 58, ZC), F); }
   loft([[4, 53.6], [1.6, 53.75], [0.9, 54.3], [0.8, 55.4], [0.8, 56.7], [3, 56.7]].map(([d0, y]) => R0.map(q => at(q, d0, y))), P(0, 53.6, ZC), P(0, 56.7, ZC), P(0, 55, ZC), W);
   // 腳：圓、上粗下細、往外張，頂端放粗圓順地接進座框
   const FL = [21.5, 0.4, 24.5], FT = [17.2, 55, 13.5], RL = [21.5, 0.4, -26.5], RT = [16.6, 55, -7.5];
@@ -3945,6 +3954,82 @@ function buildBerryStool(it) { // 貝里化妝椅：圓墩，側面 14 條斜向
   { const bt = add(g, new THREE.SphereGeometry(1.3, 16, 10), F, 0, 44.1, 0); bt.scale.y = 0.55; }                             // 頂面正中的包布扣
   C(g, 16, 16, 1.4, 0, 0.7, 0, Bk, 48);                                                                                     // 黑色內縮底座
   return K.fit(it.w, it.d, it.h);
+}
+function buildSLegCoffee(it) { // S腳茶几：圓角長圓形陶板（下面一片內縮的黑色底板，下緣再往內收一階）。腳是一整片彎曲的鐵板（寬約 34、厚 0.8，邊緣一道古銅色細邊）：從桌面下方左側開始往下繞成一個大圓圈（圓圈上方被桌面切掉），底部一塊墊腳著地；圓圈右側往上、在頂端貼住桌面後 S 形轉向右，彎成一個窄拱落到地上
+  const g = new THREE.Group(), { w, d, h } = it, sx = w / 100, sy = h / 36, sz = d / 60;
+  const Tp = surfMat('marble', it.color || '#f3f2ef'), Bd = mat('#1c1b1a', 0.6), M = surfMat('metal', it.color2 || '#3a3633').clone(), Ed = mat('#6a563f', 0.45).clone(), Ft = mat('#1a1918', 0.7);
+  M.side = THREE.DoubleSide; Ed.side = THREE.DoubleSide;
+  // 桌面平面：圓角長方形（四角大圓角，接近長圓形）
+  const HX = 50, HZ = 30, RR = 26;
+  const plan = off => { const a = HX - off, b = HZ - off, r = RR - off, pts = [];
+    for (const [cx, cz, a0] of [[a - r, b - r, 0], [-(a - r), b - r, 90], [-(a - r), -(b - r), 180], [a - r, -(b - r), 270]]) for (let k = 0; k <= 16; k++) { const t = (a0 + 90 * k / 16) * Math.PI / 180; pts.push(new THREE.Vector2((cx + r * Math.cos(t)) * sx, (cz + r * Math.sin(t)) * sz)); }
+    return pts; };
+  const slab = (off, y0, th, m, bevel) => { const geo = new THREE.ExtrudeGeometry(new THREE.Shape(plan(off)), bevel ? { depth: th * sy - 2 * bevel, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 6 } : { depth: th * sy, bevelEnabled: false, curveSegments: 6 });
+    { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 120 + 0.5, uv.getY(i) / 120 + 0.5); }   // 陶板紋路鋪滿整片
+    geo.rotateX(-Math.PI / 2); geo.translate(0, y0 * sy + (bevel || 0), 0); return add(g, geo, m, 0, 0, 0); };
+  slab(0, 34.8, 1.2, Tp, 0.15);              // 陶板
+  slab(0.8, 33.6, 1.2, Bd, 0);               // 黑色底板（內縮）
+  slab(1.8, 33.2, 0.4, Bd, 0);               // 底板下緣往內收的一階
+  // 鐵板中心線（側面 x, y）：左圈圓心 (-18, 21.4)、半徑 20，上方被桌面切掉
+  const T = 0.8, WB = 34, DX = 10.5, CX = -18 + DX, CY = 21.4, R = 20, pts = [];   // DX：整組腳往右移，讓腳座在桌面下左右置中
+  for (let a = 144.5; a < 360; a += 9) pts.push(new V3(CX + R * Math.cos(a * Math.PI / 180), CY + R * Math.sin(a * Math.PI / 180), 0));
+  for (const [x, y] of [[2, 21.4], [2.7, 26.5], [4.6, 30.8], [8, 32.8], [12.5, 31.9], [15.8, 27], [17.2, 20], [16.6, 12], [14.6, 5.5], [12.6, 0.45]]) pts.push(new V3(x + DX, y, 0));
+  const cv = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), N = 320, Q = [];
+  for (let i = 0; i <= N; i++) { const c = cv.getPointAt(i / N), t = cv.getTangentAt(i / N), n = new V3(-t.y, t.x, 0);
+    Q.push(s2 => z => new V3(c.x + n.x * s2 * T / 2, c.y + n.y * s2 * T / 2, z)); }
+  const strip = (A, B2, m, ur) => { const pos = [], uv = [], idx = [], L = A.length;
+    A.forEach((a, i) => { const b = B2[i]; pos.push(a.x * sx, a.y * sy, a.z * sz, b.x * sx, b.y * sy, b.z * sz); uv.push(i / L * ur, 0, i / L * ur, 1); });
+    for (let i = 0; i < L - 1; i++) { const k = 2 * i; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); return add(g, geo, m, 0, 0, 0); };
+  const at = (s2, z) => Q.map(f => f(s2)(z));
+  strip(at(1, -WB / 2), at(1, WB / 2), M, 6); strip(at(-1, -WB / 2), at(-1, WB / 2), M, 6);   // 鐵板內外兩面
+  strip(at(1, WB / 2), at(-1, WB / 2), Ed, 6); strip(at(1, -WB / 2), at(-1, -WB / 2), Ed, 6);  // 前後兩道古銅細邊
+  for (const i of [0, N]) strip([Q[i](1)(-WB / 2), Q[i](1)(WB / 2)], [Q[i](-1)(-WB / 2), Q[i](-1)(WB / 2)], Ed, 1);   // 兩端切口
+  B(g, 7 * sx, 1 * sy, (WB - 4) * sz, (CX - 1) * sx, 0.5 * sy, 0, Ft);                                                   // 左圈底下的墊腳
+  return g;
+}
+function buildDollyTable(it) { // 朵莉茶几：上層一片圓潤不規則的陶板（像鵝卵石，邊緣幾段微直、轉角圓），底下貼一片同形狀、略大一圈的香檳金屬薄板；同一層還有一片較大的金屬板從陶板底下往右後方伸出（轉角較明顯的圓角多邊形）；中間偏左一個大圓柱金屬腳，底部一圈內縮的深色底座
+  const g = new THREE.Group(), { w, d, h } = it, sx = w / 120, sy = h / 37, sz = d / 90;
+  const Cer = topMat(it), Mt = mat(it.color2 || '#b3a184', 0.5), Dk = mat('#5a4e42', 0.6);
+  const cer = [[-59.4, 4], [-56.6, -16], [-46, -32.5], [-24, -39.4], [6, -39.6], [28, -34.6], [38, -20], [40, 8], [36, 27.5], [20, 40.8], [-6, 43.5], [-32, 39.8], [-52, 25.5]];
+  const big = c => { let cx = 0, cz = 0; c.forEach(([x, z]) => { cx += x; cz += z; }); cx /= c.length; cz /= c.length; return c.map(([x, z]) => [cx + (x - cx) * 1.008, cz + (z - cz) * 1.008]); };
+  const met = [[-14, -42.4], [16, -43.4], [40, -41], [50, -37.6], [54.5, -32], [57.5, -20], [59, -10], [59.6, -5], [58, 0], [50, 10], [38, 19.5], [26, 25], [12, 25], [-8, 4]];
+  const tc = 1.2, tm = 0.6, yM = 37 - tc - tm;
+  blobPlate(g, met, sx, sz, yM * sy, tm * sy, Mt);                 // 往右後伸出的金屬板
+  blobPlate(g, big(cer), sx, sz, yM * sy, tm * sy, Mt);            // 陶板底下同形狀的金屬薄板（略大一圈）
+  blobPlate(g, cer, sx, sz, (37 - tc) * sy, tc * sy, Cer);         // 陶板
+  // 大圓柱腳：直徑約 50、中間略偏左；底部一圈內縮的深色底座
+  const R = 25, cx = -3, cz = 0;
+  { const m = C(g, R * sx, R * sx, (yM - 0.8) * sy, cx * sx, (0.8 + (yM - 0.8) / 2) * sy, cz * sz, Mt, 72); m.scale.z = sz / sx; }
+  { const m = C(g, (R - 0.8) * sx, (R - 0.8) * sx, 0.8 * sy, cx * sx, 0.4 * sy, cz * sz, Dk, 72); m.scale.z = sz / sx; }
+  return g;
+}
+function buildJupiterTable(it) { // 木星茶几：圓形陶板（Ø86.5）放在 Ø90 的實木圓框上（框下緣圓角）。三支實木腳：前左、前右兩片厚板腳沿半徑方向擺（外緣齊桌邊、頂端圓角露在木框邊上，底下兩角圓），後面一支上粗下細、底部圓的圓柱腳；下層一片正圓形實木置物板，穿過兩片板腳和後面的圓柱腳
+  const out = new THREE.Group(), g = new THREE.Group(); out.add(g); g.scale.set(it.w / 90, it.h / 36, it.d / 90);
+  const Cer = topMat(it), Wd = surfMat('wood', it.color2 || '#d8c2b2');
+  // 桌面：木框（下緣圓角）＋陶板
+  { const pf = [[0, 32.4], [43.6, 32.4], [44.6, 32.7], [45, 33.4], [45, 34.8], [0, 34.8]].map(([r, y]) => new THREE.Vector2(r, y));
+    add(g, new THREE.LatheGeometry(pf, 96), Wd, 0, 0, 0);
+    const pc = [[0, 34.8], [43.1, 34.8], [43.25, 34.95], [43.25, 35.85], [43.1, 36], [0, 36]].map(([r, y]) => new THREE.Vector2(r, y));
+    add(g, new THREE.LatheGeometry(pc, 96), Cer, 0, 0, 0); }
+  // 兩片板腳：在 (半徑 u, 高 y) 平面畫輪廓，沿厚度擠出，再轉到前左／前右
+  const slab = new THREE.Shape(); { const u0 = 28, u1 = 45, rb = 4, rt = 3.2;
+    slab.moveTo(u0, 34.8); slab.lineTo(u0, rb); slab.quadraticCurveTo(u0, 0, u0 + rb, 0); slab.lineTo(u1 - rb, 0); slab.quadraticCurveTo(u1, 0, u1, rb);
+    slab.lineTo(u1, 34.8 - rt); slab.quadraticCurveTo(u1, 34.8, u1 - rt, 34.8); slab.lineTo(u0, 34.8); }
+  const T = 4.6;
+  for (const a of [-60, 60]) { const r = a * Math.PI / 180, dx = Math.sin(r), dz = Math.cos(r);
+    const geo = new THREE.ExtrudeGeometry(slab, { depth: T - 2.4, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 1.2, bevelSegments: 4, curveSegments: 12 }); geo.translate(0, 0, -(T - 2.4) / 2);
+    { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, Math.min(34.8, Math.max(0, p.getY(i)))); geo.computeVertexNormals(); }   // 底面貼地、頂面貼框
+    const m = add(g, geo, Wd, 0, 0, 0); m.rotation.y = Math.atan2(-dz, dx); }
+  // 後面的圓柱腳：上粗下細、底部圓
+  { const pf = [[0, 0], [2.6, 0.15], [3.6, 1], [4, 2.8], [4.8, 32.4], [0, 32.4]].map(([r, y]) => new THREE.Vector2(r, y));
+    add(g, new THREE.LatheGeometry(new THREE.SplineCurve(pf.slice(0, 5)).getPoints(30).concat([pf[5]]), 40), Wd, 0, 0, -31); }
+  // 下層置物板：正圓（半徑 36），穿過兩片板腳與後面的圓柱腳；邊緣圓角
+  { const sh = new THREE.Shape(); sh.absarc(0, 0, 36, 0, Math.PI * 2, false);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 2.2, bevelEnabled: true, bevelThickness: 0.6, bevelSize: 0.9, bevelSegments: 3, curveSegments: 48 });
+    { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 90 + 0.5, uv.getY(i) / 90 + 0.5); }
+    geo.rotateX(-Math.PI / 2); geo.translate(0, 14.2, 0); add(g, geo, Wd, 0, 0, 0); }
+  return out;
 }
 function buildMiyazakiChair(it) {
   const g = new THREE.Group(), { w, d, h } = it;
@@ -5084,6 +5169,9 @@ const TYPES = {
   scAccPants:  { name: '褲架',       cat: '系統櫃', sub: '配件', w: 56, d: 45, h: 8, color: '#b8bcc0', color2: '#b8bcc0', c1: '金屬顏色', c2: null, build: buildScAcc, acc: 'pants', noHit: true },
   ownAshBig:   { name: 'Ash陶板大茶几', cat: '自家商品', w: 90, d: 90, h: 36, color: '#d6b98a', color2: '#eeece8', c1: '木頭顏色（桌框與桌腳）', c2: '陶板顏色', build: buildAshTable, own: true },
   ownAshSmall: { name: 'Ash陶板小茶几', cat: '自家商品', w: 52, d: 52, h: 52, color: '#2e2724', color2: '#3b3b3d', c1: '木頭顏色（桌框與桌腳）', c2: '陶板顏色', build: buildAshTable, own: true },
+  ownSLeg:     { name: 'S腳茶几', cat: '自家商品', w: 100, d: 60, h: 36, color: '#f3f2ef', color2: '#3a3633', c1: '陶板顏色', c2: '鐵件顏色', build: buildSLegCoffee, own: true },
+  ownDolly:    { name: '朵莉茶几', cat: '自家商品', w: 120, d: 90, h: 37, color: '#dcd8d1', color2: '#b3a184', c1: '陶板顏色', c2: '金屬顏色', build: buildDollyTable, opts: [TOPMAT_OPT], def: { topmat: 'marble' }, own: true },
+  ownJupiter:  { name: '木星茶几', cat: '自家商品', w: 90, d: 90, h: 36, color: '#d3c7bb', color2: '#d8c2b2', c1: '陶板顏色', c2: '木頭顏色', build: buildJupiterTable, opts: [TOPMAT_OPT], def: { topmat: 'slate' }, own: true },
   armchair: { name: '單人沙發',   cat: '客廳', w: 90,  d: 88,  h: 80,  color: '#8e9099', color2: '#3a2c22', c1: '布料顏色', c2: '椅腳顏色', build: buildSofa, opts: [SEATS_OPT, ...SOFA_OPTS], def: { seats: '1' } },
   sofa2:    { name: '雙人沙發',   cat: '客廳', w: 160, d: 88,  h: 80,  color: '#8e9099', color2: '#3a2c22', c1: '布料顏色', c2: '椅腳顏色', build: buildSofa, opts: [SEATS_OPT, ...SOFA_OPTS], def: { seats: '2' }, wall: true },
   sofa:     { name: '三人沙發',   cat: '客廳', w: 210, d: 90,  h: 80,  color: '#8e9099', color2: '#3a2c22', c1: '布料顏色', c2: '椅腳顏色', build: buildSofa, opts: [SEATS_OPT, ...SOFA_OPTS], def: { seats: '3' }, wall: true },
