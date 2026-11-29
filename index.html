@@ -4878,24 +4878,36 @@ function buildFiaNight(it) { // 菲亞床頭櫃：霧面烤漆，兩個圓角管
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) C(g, 0.9, 0.9, 0.6, sx * 15, 0.3, sz * 13, Gl, 16);
   return out;
 }
-function buildBeoTable(it) { // 貝歐餐桌：白紋陶板（四角圓）放在深古銅色鑄鐵框上；框是一圈很薄的橫框，四支腳都是兩片板組成的 L 形：正面那片往上用大圓弧接進長邊橫框、側面那片用較小的圓弧接進短邊橫框，兩片在外角交會成一道折線；腳往下內側收窄、腳底小圓角
+function buildBeoTable(it) { // 貝歐餐桌：白紋陶板（四角圓）放在深古銅色鑄鐵框上；框是一圈很薄的橫框，四支腳都是朝桌角斜 45° 擺的厚刀片（朝外那端一道凹槽），上端分岔、各用大圓弧流進長邊與短邊橫框；腳往下收細、腳底圓
   const out = new THREE.Group(), g = new THREE.Group(); out.add(g); g.scale.set(it.w / 210, it.h / 75, it.d / 100);
   const Cer = topMat(it), M = mat(it.color2 || '#46423e', 0.38);
   const W = 210, D = 100, tc = 1.2, yR1 = 75 - tc, rh = 3, yR0 = yR1 - rh, pt = 2.3, e = 0.4;
-  // 一面框：橫框＋兩端往下的腳（腳外緣垂直、內緣往下收，與橫框之間大圓弧）
-  const frame = (half, wTop, wBot, R) => {
-    const sh = new THREE.Shape(), xo = half - e, top = yR1 - e, bot = e, fr = 0.8;
-    sh.moveTo(-xo, top); sh.lineTo(xo, top); sh.lineTo(xo, bot + fr); sh.quadraticCurveTo(xo, bot, xo - fr, bot); sh.lineTo(xo - wBot + 2 * e + fr, bot); sh.quadraticCurveTo(xo - wBot + 2 * e, bot, xo - wBot + 2 * e, bot + fr);
-    const xi = xo - wTop + 2 * e, rb = yR0 + e;
-    sh.lineTo(xi, rb - R); sh.absarc(xi - R, rb - R, R, 0, Math.PI / 2, false); sh.lineTo(-xi + R, rb); sh.absarc(-xi + R, rb - R, R, Math.PI / 2, Math.PI, false);
-    sh.lineTo(-xo + wBot - 2 * e, bot + fr); sh.quadraticCurveTo(-xo + wBot - 2 * e, bot, -xo + wBot - 2 * e - fr, bot); sh.lineTo(-xo + fr, bot); sh.quadraticCurveTo(-xo, bot, -xo, bot + fr); sh.lineTo(-xo, top);
+  // 一面框：橫框＋兩端往下的弧形接腳（大圓弧流進斜擺的刀片腳上端）
+  const frame = (half, wT, R, drop) => {
+    const sh = new THREE.Shape(), xo = half - e, top = yR1 - e, rb = yR0 + e, yE = rb - drop, wB = 1.6;
+    sh.moveTo(-xo, top); sh.lineTo(xo, top); sh.lineTo(xo, yE); sh.lineTo(xo - wB, yE);
+    sh.quadraticCurveTo(xo - wT + 0.6, rb - R * 0.9, xo - wT - R * 0.35, rb - R * 0.15); sh.quadraticCurveTo(xo - wT - R * 0.7, rb, xo - wT - R, rb);
+    sh.lineTo(-xo + wT + R, rb); sh.quadraticCurveTo(-xo + wT + R * 0.7, rb, -xo + wT + R * 0.35, rb - R * 0.15); sh.quadraticCurveTo(-xo + wT - 0.6, rb - R * 0.9, -xo + wB, yE);
+    sh.lineTo(-xo, yE); sh.lineTo(-xo, top);
     return yyUV(new THREE.ExtrudeGeometry(sh, { depth: pt - 2 * e, bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelSegments: 4, curveSegments: 24 }), 120);
   };
   const xc = W / 2 - 1.5, zc = D / 2 - 1.5;
-  const fg = frame(xc, 7.5, 5, 9);
+  const fg = frame(xc, 4.5, 8, 16);
   for (const sz of [-1, 1]) add(g, fg, M, 0, 0, sz > 0 ? zc - pt + e : -zc + e);                       // 長邊（前、後）
-  const sg = frame(zc, 6, 4.5, 7); sg.rotateY(-Math.PI / 2);
+  const sg = frame(zc, 4.5, 8, 16); sg.rotateY(-Math.PI / 2);
   for (const sx of [-1, 1]) add(g, sg, M, sx > 0 ? xc - e : -xc + pt - e, 0, 0);            // 短邊（左、右）
+  // 刀片腳：朝桌角斜 45° 擺的厚板，朝外那端有一道凹槽，往下收細、腳底圓
+  const L = 7.6, T = 3, H = yR1 - 0.1;
+  const bs = new THREE.Shape(), hl = L / 2, ht = T / 2;
+  bs.moveTo(-hl + 1.2, -ht); bs.lineTo(hl - 0.7, -ht); bs.quadraticCurveTo(hl, -ht, hl, -0.55); bs.lineTo(hl - 0.75, 0); bs.lineTo(hl, 0.55); bs.quadraticCurveTo(hl, ht, hl - 0.7, ht);
+  bs.lineTo(-hl + 1.2, ht); bs.quadraticCurveTo(-hl, ht, -hl, 0); bs.quadraticCurveTo(-hl, -ht, -hl + 1.2, -ht);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const geo = new THREE.ExtrudeGeometry(bs, { depth: H - 0.8, bevelEnabled: true, bevelThickness: 0.4, bevelSize: 0.3, bevelSegments: 4, curveSegments: 12, steps: 8 });
+    geo.translate(0, 0, 0.4); geo.rotateX(-Math.PI / 2);                                                  // 直立：y 從 0 到 H
+    { const P = geo.attributes.position; for (let i = 0; i < P.count; i++) { const k = 1 - 0.3 * (1 - P.getY(i) / H); P.setX(i, (P.getX(i) - hl) * k + hl); P.setZ(i, P.getZ(i) * (0.8 + 0.2 * k)); } geo.computeVertexNormals(); }   // 往下收細（朝外那端保持垂直）
+    geo.rotateY(Math.atan2(-sz, sx)); yyUV(geo, 120);
+    add(g, geo, M, sx * (xc - pt / 2 - 2.2), 0, sz * (zc - pt / 2 - 2.2));
+  }
   // 陶板
   { const geo = yyUV(new THREE.ExtrudeGeometry(yyRR(W - 0.3, D - 0.3, 5), { depth: tc - 0.3, bevelEnabled: true, bevelThickness: 0.15, bevelSize: 0.15, bevelSegments: 3, curveSegments: 16 }), 150);
     geo.rotateX(-Math.PI / 2); add(g, geo, Cer, 0, yR1 + 0.15, 0); }
