@@ -4421,6 +4421,161 @@ function buildBaerDesk(it) { // 柏爾書桌：陶板桌面（下面一片黑色
   }
   return g;
 }
+/* ---------- 辦公椅（精細款）共用工具：在原始公分座標裡建模，最後依外框縮放到設定的寬深高 ---------- */
+function officeKit(g) {
+  const sm = q => { q = Math.min(1, Math.max(0, q)); return q * q * (3 - 2 * q); }, P = (x, y, z) => new V3(x, y, z);
+  const mk = (pos, uv, idx, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); return add(g, geo, m, 0, 0, 0); };
+  const orient = (pos, idx, c) => { let sum = 0; const v = i => new V3(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]);
+    for (let t = 0; t < idx.length; t += 3) { const a = v(idx[t]), b = v(idx[t + 1]), e = v(idx[t + 2]); sum += new V3().subVectors(b, a).cross(new V3().subVectors(e, a)).dot(a.add(b).add(e).multiplyScalar(1 / 3).sub(c)); }
+    if (sum < 0) for (let t = 0; t < idx.length; t += 3) { const q = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = q; } };
+  // 一圈圈輪廓串成封閉形體（頭尾可加蓋），依中心點判斷面朝外
+  const loft = (rings, c0, c1, ctr, m) => { const pos = [], uv = [], idx = [], NA = rings[0].length, L = rings.length;
+    rings.forEach((r, k) => r.forEach((q, i) => { pos.push(q.x, q.y, q.z); uv.push(q.x / 40, (q.z + q.y) / 40); }));
+    for (let k = 0; k < L - 1; k++) for (let i = 0; i < NA; i++) { const a = k * NA + i, b = k * NA + (i + 1) % NA; idx.push(a, a + NA, b, b, a + NA, b + NA); }
+    for (const [q, k] of [[c0, 0], [c1, L - 1]]) if (q) { const ci = pos.length / 3; pos.push(q.x, q.y, q.z); uv.push(0, 0); for (let i = 0; i < NA; i++) k ? idx.push(k * NA + i, ci, k * NA + (i + 1) % NA) : idx.push(i, (i + 1) % NA, ci); }
+    orient(pos, idx, ctr); return mk(pos, uv, idx, m); };
+  // 斷面沿路徑掃出：sec(u) → [中心, 長軸半向量, 短軸半向量]；ex＝斷面方圓程度；兩端封口
+  const sweep = (n, sec, ex, m) => { const R = 20, pos = [], uv = [], idx = [], mids = [];
+    for (let i = 0; i <= n; i++) { const [M, A, Bv] = sec(i / n); mids.push(M);
+      for (let j = 0; j <= R; j++) { const v = j / R * Math.PI * 2, c = Math.cos(v), s = Math.sin(v), ce = Math.sign(c) * Math.pow(Math.abs(c), ex), se = Math.sign(s) * Math.pow(Math.abs(s), ex);
+        pos.push(M.x + A.x * ce + Bv.x * se, M.y + A.y * ce + Bv.y * se, M.z + A.z * ce + Bv.z * se); uv.push(j / R * 0.3, i / n * 2); } }
+    for (let i = 1; i <= n; i++) for (let j = 1; j <= R; j++) { const a = (R + 1) * (i - 1) + (j - 1), b = (R + 1) * i + (j - 1), c = (R + 1) * i + j, e = (R + 1) * (i - 1) + j; idx.push(a, b, e, b, c, e); }
+    const vv = k => new V3(pos[3 * k], pos[3 * k + 1], pos[3 * k + 2]);
+    { const i = n >> 1, t0 = (i * R) * 6, A0 = vv(idx[t0]), nn = new V3().subVectors(vv(idx[t0 + 1]), A0).cross(new V3().subVectors(vv(idx[t0 + 2]), A0));
+      if (nn.dot(A0.clone().sub(mids[i])) < 0) for (let t = 0; t < idx.length; t += 3) { const q = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = q; } }
+    for (const [i0, sg] of [[0, -1], [n, 1]]) { const ci = pos.length / 3, q = mids[i0], T = mids[i0 ? n : 1].clone().sub(mids[i0 ? n - 1 : 0]); pos.push(q.x, q.y, q.z); uv.push(0.15, 0);
+      const tri = j => [i0 * (R + 1) + j, i0 * (R + 1) + j + 1, ci], [a0, b0] = tri(0), nn = new V3().subVectors(vv(b0), vv(a0)).cross(new V3().subVectors(q, vv(a0))), flip = nn.dot(T) * sg < 0;
+      for (let j = 0; j < R; j++) { const [a, b, c] = tri(j); flip ? idx.push(a, c, b) : idx.push(a, b, c); } }
+    return mk(pos, uv, idx, m); };
+  // 沿著一串點掃出扁條（寬 wd、厚 th，寬的方向盡量朝 side 向量）
+  const bar = (pts, wd, th, m, side, closed) => { const cv = new THREE.CatmullRomCurve3(pts, !!closed, 'centripetal'), n = Math.max(24, pts.length * 8);
+    return sweep(n, u => { const q = cv.getPointAt(Math.min(u, 0.9999)), T = cv.getTangentAt(Math.min(u, 0.9999)), sd = (side || new V3(1, 0, 0)).clone(), A = sd.sub(T.clone().multiplyScalar(sd.dot(T))).normalize(), Bv = new V3().crossVectors(T, A).normalize(); return [q, A.multiplyScalar(wd / 2), Bv.multiplyScalar(th / 2)]; }, 0.35, m); };
+  const tube = (pts, r, m, closed) => add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, !!closed, 'centripetal'), Math.max(64, pts.length * 12), r, 12, !!closed), m, 0, 0, 0);
+  // 圓角折線（在 2D 平面上給轉角點，轉角處補圓弧點）
+  const fillet = (corners, r, to3) => { const out = [];
+    corners.forEach((c, i) => { if (i === 0 || i === corners.length - 1) { out.push(to3(c[0], c[1])); return; }
+      const a = corners[i - 1], b = corners[i + 1], u1 = new THREE.Vector2(a[0] - c[0], a[1] - c[1]).normalize(), u2 = new THREE.Vector2(b[0] - c[0], b[1] - c[1]).normalize(), half = Math.acos(Math.max(-1, Math.min(1, u1.dot(u2)))) / 2;
+      const t = r / Math.tan(half), bis = u1.clone().add(u2).normalize(), cc = new THREE.Vector2(c[0], c[1]).addScaledVector(bis, r / Math.sin(half)), p1 = new THREE.Vector2(c[0], c[1]).addScaledVector(u1, t), p2 = new THREE.Vector2(c[0], c[1]).addScaledVector(u2, t);
+      let a1 = Math.atan2(p1.y - cc.y, p1.x - cc.x), da = Math.atan2(p2.y - cc.y, p2.x - cc.x) - a1; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      for (let k = 0; k <= 6; k++) { const an = a1 + da * k / 6; out.push(to3(cc.x + r * Math.cos(an), cc.y + r * Math.sin(an))); } });
+    return out; };
+  // 五爪腳＋雙輪腳輪＋中心座＋氣壓棒（含伸縮護套）
+  const starBase = (R, legM, yTop, gasM) => { const dark = mat('#1d1d1f', 0.55), wheel = mat('#151515', 0.4);
+    for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5 + Math.PI / 10, geo = new THREE.BoxGeometry(1, 1, 1, 6, 1, 1), ps = geo.attributes.position;
+      for (let i = 0; i < ps.count; i++) { const t = ps.getX(i) + 0.5, X = 3 + t * (R - 4), hh = 3.6 * (1 - t) + 2.2 * t, ww = 5 * (1 - t) + 3.2 * t, yc = 9.3 - 2.6 * t - 0.8 * t * t; ps.setXYZ(i, X, yc + ps.getY(i) * hh, ps.getZ(i) * ww); }
+      geo.rotateY(-a); geo.computeVertexNormals(); add(g, geo, legM, 0, 0, 0);
+      const ex = Math.cos(a) * (R - 1.8), ez = Math.sin(a) * (R - 1.8), tx = -Math.sin(a), tz = Math.cos(a);
+      C(g, 0.9, 0.9, 2.6, ex, 6.1, ez, dark, 10);                                                                        // 腳輪插銷
+      const hood = add(g, new THREE.SphereGeometry(3.2, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), dark, ex + Math.cos(a) * 0.8, 3.1, ez + Math.sin(a) * 0.8); hood.scale.set(1, 0.75, 1);
+      for (const sd of [-1, 1]) { const wg = new THREE.CylinderGeometry(2.7, 2.7, 1.3, 18); wg.rotateZ(Math.PI / 2); wg.rotateY(-Math.atan2(tz, tx)); add(g, wg, wheel, ex + Math.cos(a) * 0.8 + sd * 1.6 * tx, 2.7, ez + Math.sin(a) * 0.8 + sd * 1.6 * tz); } }
+    C(g, 4.6, 5.2, 4.2, 0, 9.6, 0, legM, 24);                                                                                    // 中心座
+    C(g, 3.1, 3.4, 12, 0, 17.5, 0, dark, 20); C(g, 2.7, 2.9, 7, 0, 26.5, 0, dark, 20);                                           // 伸縮護套
+    C(g, 1.6, 1.6, yTop - 28, 0, 28 + (yTop - 28) / 2, 0, gasM || dark, 16); };                                                 // 氣壓棒
+  // 最後整體縮放到設定的寬深高（量實際頂點），並落地、置中
+  const fit = (w, d, h) => { const bb = new THREE.Box3().setFromObject(g, true), s3 = bb.getSize(new V3()), out = new THREE.Group();
+    g.scale.set(w / s3.x, h / s3.y, d / s3.z); g.position.set(-(bb.min.x + bb.max.x) / 2 * w / s3.x, -bb.min.y * h / s3.y, -(bb.min.z + bb.max.z) / 2 * d / s3.z); out.add(g); return out; };
+  return { sm, P, mk, loft, sweep, bar, tube, fillet, starBase, fit };
+}
+function buildErgoChair(it) { // 人體工學網椅：S 形網背（腰部往前頂、肩部放寬，四周黑色框）、背後一支脊骨接到底盤、腰靠橫條、可調頭枕；坐墊前緣往下彎（瀑布邊）、兩側略高；T 形可調扶手；五爪腳＋雙輪腳輪
+  const g = new THREE.Group(), K = officeKit(g), { P, sm } = K;
+  const F = surfMat('fabric', it.color || '#2b2d31'), Fr = mat(it.color2 || '#1c1c1e', 0.45), Dk = mat('#1a1a1a', 0.6);
+  const Ms = new THREE.MeshStandardMaterial({ color: it.color || '#2b2d31', roughness: 0.9, transparent: true, opacity: 0.94, side: THREE.DoubleSide, depthWrite: false });
+  // 坐墊：前寬後窄、兩側略高、前緣瀑布邊
+  { const NA = 96, ZC = 3, DZ = 24, hw = z => 23.5 + (z + 21) / 48 * 1.8;
+    const ring = a => { const c = Math.cos(a), s = Math.sin(a), z = ZC + DZ * Math.sign(s) * Math.pow(Math.abs(s), 0.45); return [hw(z) * Math.sign(c) * Math.pow(Math.abs(c), 0.45), z]; };
+    const R0 = []; for (let i = 0; i < NA; i++) R0.push(ring(i / NA * Math.PI * 2));
+    const at = (q, ins, y) => { const x = q[0] * (1 - ins / 25), z = ZC + (q[1] - ZC) * (1 - ins / DZ), u = x / hw(z); return P(x, y + 0.9 * u ** 4 - 2.6 * sm((z - 13) / 13) * (y - 40) / 7, z); };
+    K.loft([[3, 41], [1, 41.3], [0.2, 42.3], [0, 44], [0.4, 45.8], [1.5, 46.7], [4, 47], [10, 47.1], [17, 47.1]].map(([d0, y]) => R0.map(q => at(q, d0, y))), P(0, 41, ZC), P(0, 47.1, ZC), P(0, 44, ZC), F);
+    K.loft([[3, 38.6], [0.8, 38.8], [0.5, 39.6], [0.5, 41.4], [3, 41.4]].map(([d0, y]) => R0.map(q => { const v = at(q, d0, y); v.y = y; return v; })), P(0, 38.6, ZC), P(0, 41.4, ZC), P(0, 40, ZC), Fr); }   // 坐墊底殼
+  B(g, 22, 4.5, 24, 0, 36, -2, Dk); RB(g, 3, 1.6, 9, 0.6, 12.5, 35.5, 4, Dk); C(g, 1.6, 1.6, 2.4, 13, 35.5, 8.5, Dk, 12);   // 底盤、調整桿
+  K.starBase(33, Fr, 34);
+  // 網背：v 由下往上；腰部往前頂、肩部放寬，左右微包
+  const yv = v => 55 + 50 * v, zc = v => -23 - 7 * v + 2.8 * Math.exp(-(((v - 0.25) / 0.15) ** 2));
+  const hwv = v => (21 + 1.4 * Math.exp(-(((v - 0.22) / 0.14) ** 2)) - 1.6 * Math.exp(-(((v - 0.5) / 0.14) ** 2)) + 2.6 * sm((v - 0.5) / 0.35)) * (1 - 0.32 * Math.max(0, (v - 0.86) / 0.14) ** 2) * (1 - 0.12 * Math.max(0, (0.08 - v) / 0.08) ** 2);
+  const bp = (u, v) => { const x = hwv(v) * u; return P(x, yv(v) + (v > 0.95 ? 0 : 0), zc(v) + 0.011 * x * x); };
+  { const NI = 30, NJ = 40, pos = [], uv = [], idx = []; for (let j = 0; j <= NJ; j++) for (let i = 0; i <= NI; i++) { const q = bp(i / NI * 2 - 1, j / NJ); pos.push(q.x, q.y, q.z); uv.push(i / NI * 8, j / NJ * 10); }
+    for (let j = 0; j < NJ; j++) for (let i = 0; i < NI; i++) { const a = j * (NI + 1) + i, b = a + NI + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); } K.mk(pos, uv, idx, Ms);
+    const loop = []; for (let j = 0; j <= NJ; j += 2) loop.push(bp(-1, j / NJ)); for (let i = 2; i <= NI - 2; i += 2) loop.push(bp(i / NI * 2 - 1, 1)); for (let j = NJ; j >= 0; j -= 2) loop.push(bp(1, j / NJ)); for (let i = NI - 2; i >= 2; i -= 2) loop.push(bp(i / NI * 2 - 1, 0));
+    K.tube(loop, 1.15, Fr, true); }
+  K.bar([P(0, 36, -12), P(0, 37.5, -19), P(0, 43, -25.2), P(0, 52, -25.4), P(0, 58, -25.3)], 7, 2.2, Fr);                       // 脊骨
+  K.bar([-15, -8, 0, 8, 15].map(x => { const v = 0.24; return P(x, yv(v), zc(v) + 0.011 * x * x - 1.6); }), 5, 1.4, Dk, new V3(0, 1, 0));          // 腰靠
+  K.bar([P(0, 102.5, -31.6), P(0, 106.5, -32.2), P(0, 110.5, -32.4)], 4, 1.6, Fr);                                                                       // 頭枕支架
+  { const NA = 64, ring = a => { const c = Math.cos(a), s = Math.sin(a); return [15 * Math.sign(c) * Math.pow(Math.abs(c), 0.4), 5.6 * Math.sign(s) * Math.pow(Math.abs(s), 0.5)]; };
+    const R0 = []; for (let i = 0; i < NA; i++) R0.push(ring(i / NA * Math.PI * 2));
+    const hp = (x, y, zl) => P(x, 113.5 + y, -31.2 + zl + 0.016 * x * x - 0.12 * y);
+    K.loft([[0.4, -1.8], [0, -1.4], [0, 1.2], [0.4, 1.9], [1.4, 2.3], [4, 2.4]].map(([d0, zl]) => R0.map(q => hp(q[0] * (1 - d0 / 15), q[1] * (1 - d0 / 5.6), zl))), hp(0, 0, -1.8), hp(0, 0, 2.4), hp(0, 0, 0.3), F); }
+  // T 形扶手：座下橫架 → 立柱 → 扶手墊
+  for (const sd of [-1, 1]) { B(g, 22, 2.6, 5, sd * 13.5, 37.2, -4, Fr); RB(g, 3.2, 26, 5.2, 1, sd * 24.2, 50.5, -4, Fr); RB(g, 8, 2.8, 25, 1.3, sd * 24.2, 64.5, -2, Dk); }
+  return K.fit(it.w, it.d, it.h);
+}
+function buildExecChair(it) { // 皮革主管椅：高背一體軟包（頭枕一段、背部一條條橫向車縫、腰部鼓起），厚坐墊前緣瀑布邊、上緣滾邊；電鍍弓形扶手上加皮墊；電鍍五爪腳＋腳輪、底盤調整鈕
+  const g = new THREE.Group(), K = officeKit(g), { P, sm } = K;
+  const F = fabMat(it), Ch = surfMat('metal', it.color2 || '#c9ccd1'), Dk = mat('#1a1a1a', 0.55), Pp = mat('#' + new THREE.Color(it.color || '#1f1d1c').multiplyScalar(0.7).getHexString(), 0.5);
+  // 坐墊：厚、前緣瀑布邊、上緣一圈滾邊
+  { const NA = 104, ZC = 3, DZ = 26, hw = z => 26 + (z + 23) / 52 * 1.5;
+    const ring = a => { const c = Math.cos(a), s = Math.sin(a), z = ZC + DZ * Math.sign(s) * Math.pow(Math.abs(s), 0.4); return [hw(z) * Math.sign(c) * Math.pow(Math.abs(c), 0.4), z]; };
+    const R0 = []; for (let i = 0; i < NA; i++) R0.push(ring(i / NA * Math.PI * 2));
+    const at = (q, ins, y) => { const x = q[0] * (1 - ins / 27), z = ZC + (q[1] - ZC) * (1 - ins / DZ), u = x / hw(z); return P(x, y + 1.1 * u ** 4 - 3 * sm((z - 12) / 16) * (y - 40) / 10, z); };
+    K.loft([[3, 40.2], [1, 40.5], [0.2, 41.6], [0, 44], [0.15, 47.6], [0.9, 49.3], [2.6, 49.9], [6, 50.1], [12, 50.2], [20, 50.2]].map(([d0, y]) => R0.map(q => at(q, d0, y))), P(0, 40.2, ZC), P(0, 50.2, ZC), P(0, 45, ZC), F);
+    K.tube(R0.filter((q, i) => i % 2 === 0).map(q => at(q, 0.05, 47.9)), 0.32, Pp, true);
+    K.loft([[3, 38], [0.8, 38.2], [0.6, 39], [0.6, 40.6], [3, 40.6]].map(([d0, y]) => R0.map(q => { const v = at(q, d0, y); v.y = y; return v; })), P(0, 38, ZC), P(0, 40.6, ZC), P(0, 39.3, ZC), Dk); }
+  B(g, 24, 5, 26, 0, 35.5, -2, Dk); C(g, 2.2, 2.2, 2.5, 0, 34, 12.5, Dk, 16); RB(g, 2.4, 1.4, 10, 0.5, 13.5, 35, 4, Ch);
+  K.starBase(35, Ch, 33.5, Ch);
+  // 高背：沿中心線掃圓角長方形斷面；前面一條條橫向車縫（鼓起），頭枕與背部之間一道深縫
+  { const cv = new THREE.CatmullRomCurve3([P(0, 49, -22), P(0, 57, -24.3), P(0, 72, -26.8), P(0, 90, -29.8), P(0, 108, -33.2), P(0, 122, -36.6)], false, 'centripetal'), L = cv.getLength(), X = new V3(1, 0, 0), NS = 150, RA = 8, rings = [], mids = [];
+    for (let i = 0; i <= NS; i++) { const u = i / NS, l = u * L, c = cv.getPointAt(u), T = cv.getTangentAt(u), N = new V3().crossVectors(X, T).normalize(), e = L - l;
+      let W = 25 + 2.2 * sm((l - 22) / 30) - 1.8 * sm((l - 58) / 10);
+      if (e < 7) W -= 7 - Math.sqrt(Math.max(0, 49 - (7 - e) ** 2)); if (l < 4) W -= 4 - Math.sqrt(Math.max(0, 16 - (4 - l) ** 2));
+      let Th = 10.5 + 2 * Math.exp(-(((l - 16) / 10) ** 2)) - 1.5 * sm((l - 55) / 15); if (e < 3) Th *= Math.sqrt(Math.max(0.08, 1 - ((3 - e) / 3) ** 2)); if (l < 2) Th *= Math.sqrt(Math.max(0.2, 1 - ((2 - l) / 2) ** 2));
+      const seamHead = Math.exp(-(((l - 57) / 1.1) ** 2)), chan = l > 8 && l < 55 ? Math.pow(Math.abs(Math.sin(Math.PI * (l - 8) / 9.4)), 0.4) : 1, puff = 0.9 * chan - 1.3 * seamHead;
+      const hw = W, hh = Th / 2, rr = Math.min(hh * 0.95, 4.5), seg = [];
+      for (let k = 0; k < RA; k++) { const a = -Math.PI / 2 + Math.PI * k / (RA - 1); seg.push([hw - rr + rr * Math.cos(a), rr * Math.sin(a) * hh / rr]); }
+      for (let k = 1; k < 14; k++) seg.push([hw - rr - 2 * (hw - rr) * k / 14, hh]);
+      for (let k = 0; k < RA; k++) { const a = Math.PI / 2 + Math.PI * k / (RA - 1); seg.push([-(hw - rr) + rr * Math.cos(a), rr * Math.sin(a) * hh / rr]); }
+      for (let k = 1; k < 14; k++) seg.push([-(hw - rr) + 2 * (hw - rr) * k / 14, -hh]);
+      rings.push(seg.map(([x, y]) => { const q = Math.min(1, Math.abs(x) / Math.max(W, 0.1)), front = y > 0 ? Math.max(0, y / hh) * sm((W - 3 - Math.abs(x)) / 3) : 0; return c.clone().addScaledVector(X, x).addScaledVector(N, y - 2.2 * (1 - q * q) + front * puff); }));
+      mids.push(c.clone()); }
+    const pos = [], uv = [], idx = [], R = rings[0].length; rings.forEach((r, i) => r.forEach(q => { pos.push(q.x, q.y, q.z); uv.push(q.x / 40, i / NS * 3); }));
+    for (let i = 0; i < NS; i++) for (let j = 0; j < R; j++) { const a = i * R + j, b = i * R + (j + 1) % R; idx.push(a, a + R, b, b, a + R, b + R); }
+    for (const i0 of [0, NS]) { const ci = pos.length / 3, m = mids[i0]; pos.push(m.x, m.y, m.z); uv.push(0, 0); for (let j = 0; j < R; j++) i0 ? idx.push(i0 * R + j, ci, i0 * R + (j + 1) % R) : idx.push(j, (j + 1) % R, ci); }
+    { const i = NS >> 1, t0 = (i * R) * 6, V = k => new V3(pos[3 * k], pos[3 * k + 1], pos[3 * k + 2]), A = V(idx[t0]), nn = new V3().subVectors(V(idx[t0 + 1]), A).cross(new V3().subVectors(V(idx[t0 + 2]), A)); if (nn.dot(A.clone().sub(mids[i])) < 0) for (let t = 0; t < idx.length; t += 3) { const q = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = q; } }
+    K.mk(pos, uv, idx, F); }
+  K.bar([P(0, 36, -12), P(0, 38, -20), P(0, 45, -26.5), P(0, 56, -29)], 9, 2.4, Dk);                                     // 椅背連接片
+  // 電鍍弓形扶手＋皮墊
+  for (const sd of [-1, 1]) { const x = sd * 29.5, pts = K.fillet([[-15, 40], [-12, 65.5], [16, 65.5], [19, 40]], 4, (z, y) => P(x, y, z)); K.bar(pts, 4.6, 1.3, Ch, new V3(1, 0, 0));
+    for (const z of [-15, 19]) B(g, 6, 1.6, 4.6, sd * 27, 40, z, Ch); RB(g, 7, 3.2, 26, 1.4, x, 67.7, 1.5, F); }
+  return K.fit(it.w, it.d, it.h);
+}
+function buildSledChair(it) { // 弓形會議椅：一體軟包座殼（坐墊往後轉上來成中背，四邊圓、整圈滾邊、椅背正面兩道直車線）；兩側電鍍圓管雪橇腳（地上一支滑軌，前後兩支立管接到座下），座下前後各一支橫管
+  const g = new THREE.Group(), K = officeKit(g), { P, sm } = K;
+  const F = fabMat(it), Ch = surfMat('metal', it.color2 || '#c9ccd1'), Pp = mat('#' + new THREE.Color(it.color || '#5a4a3f').multiplyScalar(0.72).getHexString(), 0.55), Dk = mat('#1a1a1a', 0.6);
+  { const cv = new THREE.CatmullRomCurve3([P(0, 44.2, 26), P(0, 44, 14), P(0, 43.8, 0), P(0, 44.4, -11), P(0, 47, -17), P(0, 55, -20.2), P(0, 70, -22.6), P(0, 88, -25.6)], false, 'centripetal'), L = cv.getLength(), X = new V3(1, 0, 0), NS = 130, RA = 9, rings = [], mids = [], eL = [], eR = [], topE = [];
+    for (let i = 0; i <= NS; i++) { const u = i / NS, l = u * L, c = cv.getPointAt(u), T = cv.getTangentAt(u), N = new V3().crossVectors(X, T).normalize(), e = L - l, back = sm((c.y - 46) / 8);
+      let W = 25 - 1.2 * back; if (l < 7) W -= 7 - Math.sqrt(Math.max(0, 49 - (7 - l) ** 2)) * 1; if (e < 7) W -= 7 - Math.sqrt(Math.max(0, 49 - (7 - e) ** 2));
+      let Th = 7.6 - 1.6 * back; if (l < 3) Th *= Math.sqrt(Math.max(0.1, 1 - ((3 - l) / 3) ** 2)); if (e < 2.5) Th *= Math.sqrt(Math.max(0.1, 1 - ((2.5 - e) / 2.5) ** 2));
+      const dish = 0.9 * (1 - back) + 2 * back, hw = W, hh = Th / 2, rr = Math.min(hh * 0.95, hw * 0.95), seg = [];
+      for (let k = 0; k < RA; k++) { const a = -Math.PI / 2 + Math.PI * k / (RA - 1); seg.push([hw - rr + rr * Math.cos(a), rr * Math.sin(a) * hh / rr]); }
+      for (let k = 1; k < 12; k++) seg.push([hw - rr - 2 * (hw - rr) * k / 12, hh]);
+      for (let k = 0; k < RA; k++) { const a = Math.PI / 2 + Math.PI * k / (RA - 1); seg.push([-(hw - rr) + rr * Math.cos(a), rr * Math.sin(a) * hh / rr]); }
+      for (let k = 1; k < 12; k++) seg.push([-(hw - rr) + 2 * (hw - rr) * k / 12, -hh]);
+      rings.push(seg.map(([x, y]) => { const q = Math.min(1, Math.abs(x) / Math.max(W, 0.1)); return c.clone().addScaledVector(X, x).addScaledVector(N, y - dish * (1 - q * q)); })); mids.push(c.clone().addScaledVector(N, -dish * 0.6));
+      if (i % 3 === 0 || i === NS) { eR.push(c.clone().addScaledVector(X, W + 0.05)); eL.push(c.clone().addScaledVector(X, -W - 0.05)); }
+      if (i === NS) for (let k = 1; k < 20; k++) { const x = W - 2 * W * k / 20, q = Math.abs(x) / W; topE.push(c.clone().addScaledVector(X, x).addScaledVector(N, -dish * (1 - q * q))); }
+      if (l > 33 && i % 2 === 0) for (const sd of [-1, 1]) (sd < 0 ? (mids.stL = mids.stL || []) : (mids.stR = mids.stR || [])).push(c.clone().addScaledVector(X, sd * 8).addScaledVector(N, hh - dish * (1 - (8 / W) ** 2) + 0.05)); }
+    const pos = [], uv = [], idx = [], R = rings[0].length; rings.forEach((r, i) => r.forEach(q => { pos.push(q.x, q.y, q.z); uv.push(q.x / 40, i / NS * 3); }));
+    for (let i = 0; i < NS; i++) for (let j = 0; j < R; j++) { const a = i * R + j, b = i * R + (j + 1) % R; idx.push(a, a + R, b, b, a + R, b + R); }
+    for (const i0 of [0, NS]) { const ci = pos.length / 3, m = mids[i0]; pos.push(m.x, m.y, m.z); uv.push(0, 0); for (let j = 0; j < R; j++) i0 ? idx.push(i0 * R + j, ci, i0 * R + (j + 1) % R) : idx.push(j, (j + 1) % R, ci); }
+    { const i = NS >> 1, t0 = (i * R) * 6, V = k => new V3(pos[3 * k], pos[3 * k + 1], pos[3 * k + 2]), A = V(idx[t0]), nn = new V3().subVectors(V(idx[t0 + 1]), A).cross(new V3().subVectors(V(idx[t0 + 2]), A)); if (nn.dot(A.clone().sub(mids[i])) < 0) for (let t = 0; t < idx.length; t += 3) { const q = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = q; } }
+    K.mk(pos, uv, idx, F);
+    K.tube([...eL.slice().reverse(), ...eR.slice(1), ...topE], 0.3, Pp, true);                                            // 整圈滾邊
+    for (const st of [mids.stL, mids.stR]) K.tube(st, 0.1, Pp, false); }                                                   // 椅背兩道直車線
+  RB(g, 36, 1.6, 30, 0.6, 0, 39.6, 0, Dk);                                                                                 // 座下底板
+  // 兩側電鍍雪橇腳：地上滑軌＋前後立管，接到座下；座下前後橫管
+  for (const sd of [-1, 1]) { const x = sd * 22.5; K.tube(K.fillet([[14, 39.2], [20.5, 39.2], [23.5, 1.3], [-21, 1.3], [-18.5, 39.2], [-12, 39.2]], 4.5, (z, y) => P(x, y, z)), 1.2, Ch, false); }
+  for (const z of [16, -14]) { const c = C(g, 1.1, 1.1, 45, 0, 39.2, z, Ch, 12); c.rotation.z = Math.PI / 2; }
+  for (const sd of [-1, 1]) for (const z of [-20, 22]) C(g, 1.25, 1.25, 0.5, sd * 22.5, 0.25, z, Dk, 12);                // 滑軌腳墊
+  return K.fit(it.w, it.d, it.h);
+}
 function buildMiyazakiChair(it) {
   const g = new THREE.Group(), { w, d, h } = it;
   const S = fabMat(it), L = surfMat('wood', it.color2), pad = mat('#2b2b2b', 0.8);
@@ -5617,6 +5772,9 @@ const TYPES = {
   desk:     { name: '書桌',       cat: '書房', w: 120, d: 60, h: 75,  color: '#e8d3b0', color2: '#2b2b2b', c1: '桌面', c2: '桌架', build: buildDesk, opts: DESK_OPTS, wall: true },
   bookshelf:{ name: '書櫃',       cat: '書房', w: 80,  d: 30, h: 180, color: '#e8d3b0', color2: '#2b2b2b', c1: '櫃體', c2: null,   build: buildBookshelf, opts: BOOK_OPTS, wall: true },
   office:   { name: '辦公椅',     cat: '書房', w: 62,  d: 62,  h: 110, color: '#2b2b2b', color2: '#8e9099', c1: '椅面與椅背', c2: '椅腳', build: buildOffice, opts: OFFICE_OPTS },
+  officeErgo:  { name: '人體工學網椅', cat: '書房', w: 66, d: 64, h: 120, seat: 47, color: '#2b2d31', color2: '#1c1c1e', c1: '網布與坐墊', c2: '椅架與椅腳', build: buildErgoChair },
+  officeExec:  { name: '皮革主管椅', cat: '書房', w: 70, d: 72, h: 122, seat: 50, color: '#1f1d1c', color2: '#c9ccd1', c1: '皮面顏色', c2: '電鍍件顏色', build: buildExecChair },
+  officeSled:  { name: '弓形會議椅', cat: '書房', w: 58, d: 60, h: 90, seat: 46, color: '#5a4a3f', color2: '#c9ccd1', c1: '椅面顏色', c2: '電鍍腳顏色', build: buildSledChair },
   pendant:  { name: '吊燈',       cat: '燈具', w: 45,  d: 45,  h: 100, color: '#2b2b2b', color2: '#2b2b2b', c1: '燈罩顏色', c2: '吊線與燈座', build: buildPendant, opts: PENDANT_OPTS, ceil: true, noHit: true },
   ceillight:{ name: '吸頂燈',     cat: '燈具', w: 50,  d: 50,  h: 10,  color: '#fff8ea', color2: '#ffffff', c1: '發光面', c2: '燈座', build: buildCeilLight, opts: CEIL_OPTS, ceil: true, noHit: true },
   tablelamp:{ name: '檯燈',       cat: '燈具', w: 35,  d: 35,  h: 55,  color: '#f3ead8', color2: '#b08d57', c1: '燈罩', c2: '燈座', build: buildTableLamp, opts: TABLELAMP_OPTS, noHit: true },
@@ -5698,7 +5856,7 @@ const LEGMAT_OPT = { key: 'legmat', label: '腳材質', list: LEGMATS };
 const POT_OPT = { key: 'potmat', label: '盆器材質', list: [opt('ceramic', '陶瓷'), opt('cement', '水泥'), opt('rattan', '藤編')] };
 const CAB_TOP = { key: 'topmat', label: '檯面材質', list: TOPMAT_LIST, c3: '檯面顏色' };
 const EXTRA_OPTS = {
-  ownRecliner: [FABRIC_OPT], ownDanSofa: [FABRIC_OPT], ownLetItBe: [FABRIC_OPT], ownRoundChaise: [FABRIC_OPT], own171: [FABRIC_OPT], ownAthena: [FABRIC_OPT], own120: [FABRIC_OPT], own120Ott: [FABRIC_OPT], ownFloatL: [FABRIC_OPT], ownAmis: [FABRIC_OPT], ownMila: [FABRIC_OPT], ownEmma: [FABRIC_OPT], ownVChair: [FABRIC_OPT], ownMiyazaki: [FABRIC_OPT], ownDoll: [FABRIC_OPT], ownCY127: [FABRIC_OPT], ownINN: [FABRIC_OPT], ownCH08: [FABRIC_OPT], ownMoon: [FABRIC_OPT], ownBar215: [FABRIC_OPT], ownWalnutBar: [FABRIC_OPT], ownDanishBench: [FABRIC_OPT], armchair: [FABRIC_OPT], sofa2: [FABRIC_OPT], sofa: [FABRIC_OPT], lsofa: [FABRIC_OPT], baysofa: [FABRIC_OPT],
+  ownRecliner: [FABRIC_OPT], ownDanSofa: [FABRIC_OPT], ownLetItBe: [FABRIC_OPT], ownRoundChaise: [FABRIC_OPT], own171: [FABRIC_OPT], ownAthena: [FABRIC_OPT], own120: [FABRIC_OPT], own120Ott: [FABRIC_OPT], ownFloatL: [FABRIC_OPT], ownAmis: [FABRIC_OPT], ownMila: [FABRIC_OPT], ownEmma: [FABRIC_OPT], ownVChair: [FABRIC_OPT], ownMiyazaki: [FABRIC_OPT], ownDoll: [FABRIC_OPT], ownCY127: [FABRIC_OPT], ownINN: [FABRIC_OPT], ownCH08: [FABRIC_OPT], officeExec: [FABRIC_OPT], officeSled: [FABRIC_OPT], ownMoon: [FABRIC_OPT], ownBar215: [FABRIC_OPT], ownWalnutBar: [FABRIC_OPT], ownDanishBench: [FABRIC_OPT], armchair: [FABRIC_OPT], sofa2: [FABRIC_OPT], sofa: [FABRIC_OPT], lsofa: [FABRIC_OPT], baysofa: [FABRIC_OPT],
   lounge: [FABRIC_OPT], shellchair: [FABRIC_OPT], wingchair: [FABRIC_OPT], woodchair: [FABRIC_OPT], pouf: [FABRIC_OPT], bench: [FABRIC_OPT],
   chair: [FABRIC_OPT, LEGMAT_OPT], barstool: [FABRIC_OPT], barstoolBack: [FABRIC_OPT], barstoolWood: [FABRIC_OPT], barstoolSwivel: [FABRIC_OPT], barisland: [BODYMAT_OPT, CAB_TOP], vstool: [FABRIC_OPT], ownPuff: [FABRIC_OPT], office: [FABRIC_OPT], desk: [LEGMAT_OPT], plant: [POT_OPT],
   bed: [FRAMEMAT_OPT], queen: [FRAMEMAT_OPT], single: [FRAMEMAT_OPT],
@@ -5707,7 +5865,7 @@ const EXTRA_OPTS = {
 };
 const EXTRA_DEF = { // 白色系櫃體預設烤漆，木色系預設木頭；檯面顏色預設同櫃體
   own171: { fabric: 'leather' }, ownAthena: { fabric: 'leather' }, barstool: { fabric: 'leather' }, barstoolBack: { fabric: 'fabric' }, barstoolWood: { fabric: 'leather' }, barstoolSwivel: { fabric: 'leather' }, barisland: { bodymat: 'lacquer', topmat: 'slate' },
-  ownVChair: { fabric: 'leather' }, ownMiyazaki: { fabric: 'leather' }, ownDoll: { fabric: 'leather' }, ownCY127: { fabric: 'leather' }, ownINN: { fabric: 'fabric' }, ownCH08: { fabric: 'fabric' }, ownMoon: { fabric: 'fabric' }, ownBar215: { fabric: 'leather' }, ownWalnutBar: { fabric: 'leather' }, ownDanishBench: { fabric: 'leather' },
+  ownVChair: { fabric: 'leather' }, ownMiyazaki: { fabric: 'leather' }, ownDoll: { fabric: 'leather' }, ownCY127: { fabric: 'leather' }, ownINN: { fabric: 'fabric' }, ownCH08: { fabric: 'fabric' }, officeExec: { fabric: 'leather' }, officeSled: { fabric: 'leather' }, ownMoon: { fabric: 'fabric' }, ownBar215: { fabric: 'leather' }, ownWalnutBar: { fabric: 'leather' }, ownDanishBench: { fabric: 'leather' },
   tvcab: { bodymat: 'lacquer' }, cabinet: { bodymat: 'lacquer' }, wardrobe: { bodymat: 'lacquer' }, slidewardrobe: { bodymat: 'lacquer' },
   kitchen: { bodymat: 'lacquer' }, vanity: { bodymat: 'lacquer' },
 };
@@ -7682,7 +7840,7 @@ const TYPE_SUB = {
   bed: '床', queen: '床', single: '床', night: '床頭櫃', wardrobe: '衣櫃', slidewardrobe: '衣櫃', vanity: '化妝桌椅', vstool: '化妝桌椅',
   shoecab: '鞋櫃', shoecabTall: '鞋櫃', shoecabSlim: '鞋櫃', shoecabLouver: '鞋櫃', shoerack: '鞋櫃', shoebench: '鞋櫃',
   pillowSq: '抱枕', pillowLumbar: '抱枕', pillowRound: '抱枕', pillowBolster: '抱枕', seatpad: '抱枕',
-  desk: '書桌', ldesk: '書桌', consoletable: '玄關桌', entrycab: '玄關櫃', office: '辦公椅', bookshelf: '書櫃收納', cabinet: '書櫃收納',
+  desk: '書桌', ldesk: '書桌', consoletable: '玄關桌', entrycab: '玄關櫃', office: '辦公椅', officeErgo: '辦公椅', officeExec: '辦公椅', officeSled: '辦公椅', bookshelf: '書櫃收納', cabinet: '書櫃收納',
   computer: '電腦', bookitem: '書本',
   tv: '影音', speaker: '影音', fridge: '廚房家電', microwave: '廚房家電', ricecooker: '廚房家電', coffeemaker: '廚房家電',
   washer: '生活家電', aircon: '生活家電', fan: '生活家電', ceilfan: '生活家電', purifier: '生活家電', robot: '生活家電',
