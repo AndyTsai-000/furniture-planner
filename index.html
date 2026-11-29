@@ -4719,6 +4719,71 @@ function buildJupiterTable(it) { // 木星茶几：圓形陶板（Ø86.5）放�
     geo.rotateX(-Math.PI / 2); geo.translate(0, 14.2, 0); add(g, geo, Wd, 0, 0, 0); }
   return out;
 }
+// 置中的圓角長方形（四個角各自的半徑 [左下, 右下, 右上, 左上]，用正圓弧）
+function yyRR(w, h, r) {
+  const s = new THREE.Shape(), x0 = -w / 2, x1 = w / 2, y0 = -h / 2, y1 = h / 2, [a, b, c, d] = Array.isArray(r) ? r : [r, r, r, r];
+  s.moveTo(x0 + a, y0); s.lineTo(x1 - b, y0); s.absarc(x1 - b, y0 + b, b, -Math.PI / 2, 0, false);
+  s.lineTo(x1, y1 - c); s.absarc(x1 - c, y1 - c, c, 0, Math.PI / 2, false);
+  s.lineTo(x0 + d, y1); s.absarc(x0 + d, y1 - d, d, Math.PI / 2, Math.PI, false);
+  s.lineTo(x0, y0 + a); s.absarc(x0 + a, y0 + a, a, Math.PI, Math.PI * 1.5, false);
+  return s;
+}
+function yyUV(geo, k = 120) { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / k + 0.5, uv.getY(i) / k + 0.5); return geo; }
+function buildYuanBed(it) { // 元圓床台：床頭是木框包著米白皮革軟墊（中間一道直車線），頂端是一道淺淺的置物槽；兩側側板一路落地，側面看上薄下厚（床板高度以下往前凸出一段斜角）、頂端前緣大圓角，底下小腳墊。床底：圓角木框厚板（上面一片同形狀的床板，接縫一圈細線），床尾兩支方木腳、中間六支黑色圓鐵腳，床板靠床尾有一支黑色ㄇ字擋條
+  const out = new THREE.Group(), g = new THREE.Group(); out.add(g); g.scale.set(it.w / 153, it.h / 112, it.d / 207);
+  const Wd = surfMat('wood', it.color2 || '#a58572'), Lt = surfMat('leather', it.color || '#e9e2d6'), Mt = mat(it.color3 || '#1c1c1c', 0.6), Gl = mat('#8c8c8c', 0.5), Ln = mat('#5b4a40', 0.8);
+  const z0 = -103.5, zU = z0 + 20, zL = z0 + 26, zf = 103.5, e = 0.4;
+  // 兩側側板：側面輪廓（z, y）擠出 3 cm 厚
+  { const sh = new THREE.Shape();
+    sh.moveTo(z0 + e + 1, 0.8 + e); sh.lineTo(zL - e, 0.8 + e); sh.lineTo(zL - e, 36.5); sh.quadraticCurveTo(zL - e, 38.6, zL - e - 1.6, 40);
+    sh.lineTo(zU - e + 0.9, 42.8); sh.quadraticCurveTo(zU - e, 43.5, zU - e, 45.5); sh.lineTo(zU - e, 112 - 6.5);
+    sh.absarc(zU - e - 6, 112 - e - 6, 6, 0, Math.PI / 2, false); sh.lineTo(z0 + e + 0.8, 112 - e); sh.quadraticCurveTo(z0 + e, 112 - e, z0 + e, 112 - e - 0.8); sh.lineTo(z0 + e, 0.8 + e + 1); sh.quadraticCurveTo(z0 + e, 0.8 + e, z0 + e + 1, 0.8 + e);
+    for (const sd of [-1, 1]) { const geo = yyUV(new THREE.ExtrudeGeometry(sh, { depth: 3 - 2 * e, bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelSegments: 3, curveSegments: 20 }));
+      geo.rotateY(-Math.PI / 2); add(g, geo, Wd, sd > 0 ? 76.5 - e : -73.5 - e, 0, 0);
+      for (const z of [z0 + 3, zL - 3]) C(g, 1, 1, 0.8, sd * 75, 0.4, z, Gl, 16); } }        // 小腳墊
+  // 背板、頂端置物槽、皮革軟墊
+  B(g, 147, 92, 1.8, 0, 66, z0 + 0.9, Wd);
+  B(g, 147, 1, -88 - (z0 + 1.8), 0, 107, (z0 + 1.8 - 88) / 2, Wd);                                   // 置物槽底（比頂端低 4.5）
+  B(g, 147, 87, 1, 0, 63.5, -88.5, Wd);
+  add(g, seamBoxGeo(146.6, 63, 6, 2.6, [{ a: 'x', at: 0, f: (nx, ny, nz) => nz > 0.3 ? 1 : 0 }], { dep: 0.35, sg: 0.5 }), Lt, 0, 75.6, -85);
+  // 床底：圓角木框＋同形狀床板（接縫一圈細線）
+  const zr = -88, L = zf - zr, zc = (zf + zr) / 2;
+  { const geo = yyUV(new THREE.ExtrudeGeometry(yyRR(147 - 0.6, L - 0.6, 4), { depth: 4.85 - 0.6, bevelEnabled: true, bevelThickness: 0.3, bevelSize: 0.3, bevelSegments: 3, curveSegments: 12 }));
+    geo.rotateX(-Math.PI / 2); add(g, geo, Wd, 0, 20.3, zc); }
+  { const geo = yyUV(new THREE.ExtrudeGeometry(yyRR(147 - 0.8, L - 0.8, 3.6), { depth: 1.35, bevelEnabled: false, curveSegments: 12 }));
+    geo.rotateX(-Math.PI / 2); add(g, geo, Wd, 0, 23.65, zc); }
+  for (const sd of [-1, 1]) B(g, 0.1, 4.2, 0.22, sd * 73.52, 22.4, 2, Ln);                             // 側框中段的接縫
+  // 床尾兩支方木腳＋中間黑色圓鐵腳
+  for (const sd of [-1, 1]) RB(g, 9, 20, 9, 0.6, sd * 64, 10, zf - 13.5, Wd);
+  for (const x of [-45, 0, 45]) for (const z of [2, -45]) C(g, 1.6, 1.6, 20, x, 10, z, Mt, 20);
+  // 床尾ㄇ字黑色擋條＋床板上的螺絲
+  RB(g, 92, 1.6, 1.6, 0.3, 0, 28.2, zf - 5, Mt);
+  for (const sd of [-1, 1]) { RB(g, 1.6, 4, 1.6, 0.3, sd * 45.2, 27, zf - 5, Mt);
+    for (const [x, z] of [[62, zf - 11.5], [66.5, zf - 14]]) C(g, 0.45, 0.45, 0.08, sd * x, 25.04, z, Mt, 12); }
+  return out;
+}
+function buildYuanNight(it) { // 元圓床頭櫃：一整圈圓角的木殼（正面看四個角都是大圓角，前緣微圓），殼內往後退一階還有一圈較窄的圓角內框；兩個抽屜面板嵌在裡面，外側的角跟著內框做圓角、中間的角是直角，兩抽屜之間一道深縫；底下四顆黑色小腳墊
+  const out = new THREE.Group(), g = new THREE.Group(); out.add(g); g.scale.set(it.w / 53, it.h / 46, it.d / 39);
+  const Wd = surfMat('wood', it.color || '#a58572'), Dk = surfMat('wood', '#' + new THREE.Color(it.color || '#a58572').multiplyScalar(0.45).getHexString()), Ft = mat('#151515', 0.7);
+  const yc = 1.2 + 44.8 / 2, zF = 19.5;
+  // 外殼：圓角長方管（壁厚 2.5，外角 R5.5），前緣小圓角
+  { const sh = yyRR(52.5, 44.3, 5.25); sh.holes.push(yyRR(48.5, 40.3, 3.45));
+    const geo = yyUV(new THREE.ExtrudeGeometry(sh, { depth: 39 - 0.5, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.25, bevelSegments: 4, curveSegments: 24 }));
+    add(g, geo, Wd, 0, yc, -19.25); }
+  B(g, 48, 39.8, 1, 0, yc, -19, Wd);                                                                   // 背板
+  // 內框：退後 1.2、寬 1.5 的一圈圓角
+  { const sh = yyRR(47.6, 39.4, 3); sh.holes.push(yyRR(45.4, 37.2, 1.9));
+    const geo = yyUV(new THREE.ExtrudeGeometry(sh, { depth: 36.4, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.2, bevelSegments: 3, curveSegments: 20 }));
+    add(g, geo, Wd, 0, yc, -18.3); }
+  B(g, 45, 36.8, 0.3, 0, yc, 15.8, Dk);                                                                // 抽屜縫後面的深色
+  // 兩個抽屜面板：外側角圓、中間直角
+  const fw = 44.4, fh = 17.5, gap = 1.2;
+  for (const [y, r] of [[yc + gap / 2 + fh / 2, [0.3, 0.3, 1.9, 1.9]], [yc - gap / 2 - fh / 2, [1.9, 1.9, 0.3, 0.3]]]) {
+    const geo = yyUV(new THREE.ExtrudeGeometry(yyRR(fw - 0.4, fh - 0.4, r), { depth: 1.6, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.2, bevelSegments: 3, curveSegments: 16 }));
+    add(g, geo, Wd, 0, y, zF - 0.6 - 1.8); }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) C(g, 1.2, 1.2, 1.2, sx * 20.5, 0.6, sz * 13.5, Ft, 20);   // 黑色小腳墊
+  return out;
+}
 function buildMiyazakiChair(it) {
   const g = new THREE.Group(), { w, d, h } = it;
   const S = fabMat(it), L = surfMat('wood', it.color2), pad = mat('#2b2b2b', 0.8);
@@ -5792,6 +5857,7 @@ const TYPES = {
   ownAmis:     { name: '阿美族床台', cat: '自家商品', w: 170, d: 206, h: 100, color: '#8d8c8a', color2: '#e6e1d4', color3: '#c9ccd0', c1: '床架布料', c2: '床頭靠墊布料', c3: '金屬腳顏色', build: buildAmisBed, opts: [BED_MATT_OPT], def: { matt: 'on' }, wall: true, own: true },
   ownMila:     { name: '米拉床台', cat: '自家商品', w: 163, d: 210, h: 110, color: '#c5cad2', color2: '#565a60', color3: '#b9b6b0', c1: '床頭皮革顏色', c2: '床架皮革顏色', c3: '不鏽鋼腳顏色', build: buildMilaBed, opts: [BED_MATT_OPT], def: { matt: 'on', fabric: 'leather' }, wall: true, own: true },
   ownEmma:     { name: 'Emma床台', cat: '自家商品', w: 154, d: 200, h: 107, color: '#8f9394', color2: '#1f1c1b', c1: '布料顏色', c2: '木腳顏色', build: buildEmmaBed, opts: [BED_MATT_OPT], def: { matt: 'on' }, wall: true, own: true },
+  ownYuanBed:  { name: '元圓床台', cat: '自家商品', w: 153, d: 207, h: 112, color: '#e9e2d6', color2: '#a58572', color3: '#1c1c1c', c1: '皮革顏色', c2: '木頭顏色', c3: '鐵件顏色', build: buildYuanBed, wall: true, own: true },
   ownDanish:   { name: '丹麥餐桌', cat: '自家商品', w: 180, d: 90, h: 75, color: '#f2f0ec', color2: '#dcc39c', c1: '桌面顏色', c2: '木腳顏色', build: buildDanishTable, opts: [TOPMAT_OPT], def: { topmat: 'slate' }, own: true },
   ownPencil:   { name: '鉛筆腳餐桌', cat: '自家商品', w: 150, d: 85, h: 75, color: '#f2f0ec', color2: '#1f1f1f', c1: '桌面顏色', c2: '鐵件顏色', build: buildPencilTable, opts: [TOPMAT_OPT], def: { topmat: 'slate' }, own: true },
   ownHeart:    { name: '愛心腳餐桌', cat: '自家商品', w: 240, d: 105, h: 75, color: '#6f6862', color2: '#3d322d', color3: '#1b1b1c', c1: '陶板顏色', c2: '金屬顏色', c3: '底板顏色', build: buildHeartTable, opts: [TOPMAT_OPT], def: { topmat: 'slate' }, own: true },
@@ -5816,6 +5882,7 @@ const TYPES = {
   ownPuff:     { name: '泡芙化妝椅', cat: '自家商品', w: 47, d: 52, h: 65, color: '#ecd2c0', color2: '#b98289', color3: '#4a3f3a', c1: '椅身布料', c2: '坐墊與椅背布料', c3: '底座顏色', build: buildPuffStool, own: true },
   ownTawu:     { name: '塔烏床頭櫃', cat: '自家商品', w: 50, d: 50, h: 51, color: '#f2f0ec', color2: '#1c1b1a', color3: '#1b1b1c', c1: '陶板顏色', c2: '木頭顏色', c3: '底板顏色', build: buildTawuNight, opts: [TOPMAT_OPT], def: { topmat: 'slate' }, own: true },
   ownTawuBox:  { name: '哈克床頭櫃', cat: '自家商品', w: 52, d: 46, h: 50, color: '#f2f0ec', color2: '#c9c5bf', color3: '#3b302b', c1: '陶板顏色', c2: '烤漆顏色', c3: '木腳顏色', build: buildLacquerNight, opts: [TOPMAT_OPT], def: { topmat: 'slate' }, own: true },
+  ownYuanNS:   { name: '元圓床頭櫃', cat: '自家商品', w: 53, d: 39, h: 46, color: '#a58572', c1: '木頭顏色', build: buildYuanNight, own: true },
   ownDorn:     { name: '多恩茶几', cat: '自家商品', w: 100, d: 96, h: 35, color: '#cbc2b6', color2: '#2f2b28', c1: '陶板顏色', c2: '金屬顏色', build: buildDornTable, opts: [TOPMAT_OPT], def: { topmat: 'slate' }, own: true },
   scEntryTall: { name: '玄關高櫃',   cat: '系統櫃', sub: '玄關櫃', w: 100, d: 40, h: 240, color: '#c49a6c', color2: '#f1ebe1', c1: '門片顏色', c2: '櫃體顏色', build: buildSysCab, floatBottom: 20, niches: [[0.40, 0.55]], wall: true, opts: SC_OPTS, def: { door: 'swing', handle: 'push', finish: 'wood', shelves: '4', drawers: '0' } },
   scEntryLow:  { name: '玄關矮櫃',   cat: '系統櫃', sub: '玄關櫃', w: 120, d: 38, h: 90, color: '#c49a6c', color2: '#f1ebe1', c1: '門片顏色', c2: '櫃體顏色', build: buildSysCab, floatBottom: 15, wall: true, opts: SC_OPTS, def: { door: 'swing', handle: 'groove', finish: 'wood', shelves: '2', drawers: '0' } },
@@ -7981,7 +8048,7 @@ const SUB_ORDER = {
   '擺飾': ['掛畫', '藝術品', '花藝植栽', '香氛', '相框', '托盤收納', '餐具', '時鐘', '書本'],
 };
 const TYPE_SUB = {
-  ownRecliner: '沙發', ownDanSofa: '沙發', ownLetItBe: '沙發', ownRoundChaise: '沙發', own171: '沙發', ownAthena: '沙發', own120: '沙發', own120Ott: '沙發', ownFloatL: '沙發', ownAmis: '床台', ownMila: '床台', ownEmma: '床台', ownDanish: '餐桌', ownPencil: '餐桌', ownHeart: '餐桌', ownVChair: '餐椅', ownMiyazaki: '餐椅', ownDoll: '餐椅', ownCY127: '餐椅', ownINN: '餐椅', ownOgawa: '餐椅', ownCH08: '餐椅', ownBar215: '吧檯椅', ownWalnutBar: '吧檯椅', ownDanishBench: '長凳', ownOvalSide: '邊几', ownDali: '書桌', ownEgger: '書桌', ownBaer: '書桌', ownHemingway: '化妝台', ownLuhe: '化妝台', ownPuff: '化妝椅', ownMoon: '化妝椅', ownBerry: '化妝椅', ownTawu: '床頭櫃', ownTawuBox: '床頭櫃', ownDorn: '茶几', ownAshBig: '茶几', ownAshSmall: '茶几', ownSLeg: '茶几', ownDolly: '茶几', ownJupiter: '茶几', ashSet: '茶几', set123: '沙發', armchair: '沙發', sofa2: '沙發', sofa: '沙發', lsofa: '沙發', baysofa: '沙發',
+  ownRecliner: '沙發', ownDanSofa: '沙發', ownLetItBe: '沙發', ownRoundChaise: '沙發', own171: '沙發', ownAthena: '沙發', own120: '沙發', own120Ott: '沙發', ownFloatL: '沙發', ownAmis: '床台', ownMila: '床台', ownEmma: '床台', ownYuanBed: '床台', ownDanish: '餐桌', ownPencil: '餐桌', ownHeart: '餐桌', ownVChair: '餐椅', ownMiyazaki: '餐椅', ownDoll: '餐椅', ownCY127: '餐椅', ownINN: '餐椅', ownOgawa: '餐椅', ownCH08: '餐椅', ownBar215: '吧檯椅', ownWalnutBar: '吧檯椅', ownDanishBench: '長凳', ownOvalSide: '邊几', ownDali: '書桌', ownEgger: '書桌', ownBaer: '書桌', ownHemingway: '化妝台', ownLuhe: '化妝台', ownPuff: '化妝椅', ownMoon: '化妝椅', ownBerry: '化妝椅', ownTawu: '床頭櫃', ownTawuBox: '床頭櫃', ownYuanNS: '床頭櫃', ownDorn: '茶几', ownAshBig: '茶几', ownAshSmall: '茶几', ownSLeg: '茶几', ownDolly: '茶几', ownJupiter: '茶几', ashSet: '茶几', set123: '沙發', armchair: '沙發', sofa2: '沙發', sofa: '沙發', lsofa: '沙發', baysofa: '沙發',
   lounge: '單椅', shellchair: '單椅', wingchair: '單椅', woodchair: '單椅', pouf: '椅凳', bench: '椅凳',
   coffee: '茶几', coffeeset: '茶几', side: '茶几', tvcab: '電視櫃',
   dining: '餐桌', round: '餐桌', chair: '餐椅', bartable: '吧檯桌', barround: '吧檯桌', barwall: '吧檯桌', barstool: '吧檯椅', barstoolBack: '吧檯椅', barstoolWood: '吧檯椅', barstoolSwivel: '吧檯椅', sideboard: '餐櫃', kitchen: '廚房',
