@@ -4192,7 +4192,7 @@ function buildCH08Chair(it) { // CH08 餐椅：實木（白蠟木色）＋布面
   { const NA = 128, ZC = 3.75, DZ = 23.75, hw = z => 22 + (z + 20) / 47.5 * 4;
     const ring = a => { const c = Math.cos(a), s = Math.sin(a), z = ZC + DZ * Math.sign(s) * Math.pow(Math.abs(s), 0.4); return [hw(z) * Math.sign(c) * Math.pow(Math.abs(c), 0.4), z]; };
     const R0 = []; for (let i = 0; i < NA; i++) R0.push(ring(i / NA * Math.PI * 2));
-    const at = (q, ins, y) => { const x = q[0] * (1 - ins / 24), z = ZC + (q[1] - ZC) * (1 - ins / DZ), u = x / hw(z); return P(x, y + 1.5 * u * u, z); };
+    const at = (q, ins, y) => { const x = q[0] * (1 - ins / 24), z = ZC + (q[1] - ZC) * (1 - ins / DZ), u = x / hw(z), v = (z - ZC) / DZ; return P(x, y + 1.5 * u * u + 1.1 * v * v - 0.5, z); };   // 左右兩側、前後兩端都比中間高
     const prof = [[3, 39], [1.1, 39.2], [0.25, 40], [0, 41.8], [0.15, 43.6], [0.7, 44.5], [1.8, 44.9], [4, 45], [8, 45], [13, 45], [18, 45]];
     loft(prof.map(([ins, y]) => R0.map(q => at(q, ins, y))), P(0, 39, ZC), P(0, 45, ZC), P(0, 42, ZC), q => [q.x / 40, q.z / 40], F);
     const st = R0.map(q => { const v = at(q, 0.06, 43.75); return new V3(v.x * sx, v.y * sy, v.z * sz); });
@@ -4204,14 +4204,14 @@ function buildCH08Chair(it) { // CH08 餐椅：實木（白蠟木色）＋布面
   // 前腳、後腳（後腳從後面落地，斜斜往前上方撐住扶手）
   for (const s of [-1, 1]) {
     rodT([P(s * 22.2, 0.5, 19.2), P(s * 21.85, 20.5, 19.7), P(s * 21.5, 41, 20.2)], q => 1.3 + 0.7 * (q.y - 0.5) / 40.5, W);
-    rodT([P(s * 23.2, 0.5, -27), P(s * 23.8, 22, -19), P(s * 24.4, 45, -10.6), P(s * 25, 63.4, -4)], q => q.y < 45 ? 1.35 + 0.95 * q.y / 45 : 2.3 - 0.45 * (q.y - 45) / 18.4, W);
+    rodT([P(s * 23.2, 0.5, -27), P(s * 23.8, 22, -19), P(s * 24.4, 45, -10.6), P(s * 25, 63.4, -4)], q => q.y < 45 ? 1.35 + 0.95 * q.y / 45 : q.y < 58 ? 2.3 - 0.45 * (q.y - 45) / 13 : 1.85 + 0.9 * ((q.y - 58) / 5.4) ** 2, W);   // 頂端張開成喇叭狀接住扶手
   }
   // 椅背＋扶手：同一塊實木。路徑在平面上是馬蹄形；斷面從直立的椅背板，往兩側一路扭成水平的扶手
-  { const half = [[24.8, 5.2], [24.9, -1], [25.1, -6], [24.9, -11.5], [23.6, -16.6], [20.2, -20.6], [15, -23], [8, -24.2]];
+  { const half = [[24.7, 8], [24.8, 2.5], [24.9, -1.5], [25.1, -6], [24.9, -11.5], [23.6, -16.6], [20.2, -20.6], [15, -23], [8, -24.2]];
     const pts = [...half.map(([x, z]) => P(-x, 0, z)), P(0, 0, -24.5), ...half.slice().reverse().map(([x, z]) => P(x, 0, z))], cv = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), L = cv.getLength(), up = new V3(0, 1, 0);
     sweepSec(260, u => { const c = cv.getPointAt(u), T = cv.getTangentAt(u), S = new V3().crossVectors(up, T).normalize(), l = Math.abs(u - 0.5) * L, e = (0.5 - Math.abs(u - 0.5)) * L;
-      const t = sm((l - 16) / 15), yb = 57.5 + 7 * Math.min(1, l / 19) ** 2, tip = e < 4 ? Math.max(0.45, Math.sqrt(1 - ((4 - e) / 4) ** 2)) : 1;
-      const wa = (3.1 + 0.35 * sm((l - 34) / 8)) * t * tip;
+      const t = sm((l - 16) / 15), yb = 57.5 + 7 * Math.min(1, l / 19) ** 2, tip = e < 3.4 ? Math.max(0.5, Math.sqrt(1 - ((3.4 - e) / 3.4) ** 2)) : 1;
+      const wa = (3.1 + 0.6 * sm((l - 34) / 10)) * t * tip;
       const E1 = c.clone().addScaledVector(S, 2.2 * (1 - t) + wa).setY(75 - 11.2 * Math.pow(sm((l - 17) / 15), 0.75)), E2 = c.clone().addScaledVector(S, -wa).setY(yb * (1 - t) + 63.8 * t);
       const M = E1.clone().add(E2).multiplyScalar(0.5), A = E1.clone().sub(E2).multiplyScalar(0.5), th = (0.9 + 0.35 * t) * (tip < 1 ? 0.6 + 0.4 * tip : 1), N = new V3().crossVectors(A, T).normalize().multiplyScalar(th);
       return [P(M.x, M.y, M.z), A, N]; }, 0.45, W, true); }
@@ -4235,34 +4235,50 @@ function buildMiyazakiChair(it) {
     C(g, 2.3, 1.6, seatH - 3.8, s * fx, 0.8 + (seatH - 3.8) / 2, zf, L, 20);
     C(g, 1.4, 1.4, 0.8, s * fx, 0.4, zf, pad, 12);
   }
-  // 後腳：直木件，地面（後）→ 往前上方到扶手前端
-  const armY = Math.min(h - 13, 61), foot = -d / 2 + 8, top = -d / 2 + 25;
-  // 弧形靠背參數（先算好，扶手末端要收在椅背後緣）
-  const bw = 2 * fx + 5, bh = Math.min(26, h - armY + 12), bt2 = 5, cr = bh * 0.46, Rb = 42, tilt = 0.32;
-  const cy = h - bh / 2 * Math.cos(tilt) - 0.5, cz = -d / 2 + 3 + Math.sin(tilt) * bh / 2 + 1.5;
-  const bendZ = Rb * (1 - Math.cos(fx / Rb));                                  // 椅背在扶手位置向前彎的量
-  const backRear = cz + bendZ - Math.sin(tilt) * (armY + 1 - cy) - bt2 / 2;  // 扶手高度處的椅背後緣
-  const armEnd = backRear + 0.8;
-  for (const s of [-1, 1]) {
-    const x = s * fx;
-    rod(g, new V3(x, 0.8, foot), new V3(x, armY, top), 2, L);
-    C(g, 1.4, 1.4, 0.8, x, 0.4, foot, pad, 12);
-    // 扶手：由後腳頂端往後伸，末端加寬貼住椅背側邊，不超出椅背
-    const armLen = top - armEnd;
-    RB(g, 4, 3.4, armLen, 1.4, x, armY + 1, (top + armEnd) / 2, L);
-    RB(g, 5, 5, 4, 1.6, x, armY + 0.8, armEnd + 2, L);
+  // 後腳：直木件，地面（後）→ 往前上方，頂端撐住扶手前段
+  const armY = Math.min(h - 13, 61), foot = -d / 2 + 8, top = -d / 2 + 25, tilt = 0.3;
+  // 椅背：上寬下窄的盾形軟包（上緣微拱、下緣圓），平面上兩側往前包，整片往後仰；正反兩面邊緣各一圈車線
+  const XR = fx + 0.5, HT = 12, HB = 13, K = 0.012, NA = 120, sm = q => { q = Math.min(1, Math.max(0, q)); return q * q * (3 - 2 * q); };
+  const cy = h - 13.4, cz = -d / 2 + 8.2;
+  const ring = t => { const c = Math.cos(t), sn = Math.sin(t), up = sn > 0, xr = up ? XR : XR - 6 * Math.pow(-sn, 1.2), x = xr * Math.sign(c) * Math.pow(Math.abs(c), up ? 0.35 : 0.6);
+    return [x, up ? HT * Math.pow(sn, 0.35) + 1.2 * (1 - (x / XR) ** 2) * Math.pow(sn, 2) : -HB * Math.pow(-sn, 0.7)]; };
+  const R0 = []; for (let i = 0; i < NA; i++) R0.push(ring(i / NA * Math.PI * 2));
+  const toW = (x, y, zl) => { const z = zl + K * x * x; return new V3(x, cy + y * Math.cos(tilt) + z * Math.sin(tilt), cz - y * Math.sin(tilt) + z * Math.cos(tilt)); };
+  const ins = (q, d0) => { const f = d0 > 1.5 ? d0 / XR : 0; return [q[0] * (1 - (f || d0 / XR)), q[1] * (1 - (f || d0 / (q[1] > 0 ? HT : HB)))]; };
+  { const prof = [[11, -2.5], [7, -2.5], [3.5, -2.45], [1, -2.3], [0.25, -1.9], [0, -1.1], [0, 0.7], [0.2, 1.7], [0.8, 2.4], [2.2, 2.8], [5, 2.95], [9, 3], [14, 3], [18, 3]];
+    const pos = [], uv = [], idx = [];
+    prof.forEach(([d0, zl]) => R0.forEach(q => { const [x, y] = ins(q, d0), v = toW(x, y, zl); pos.push(v.x, v.y, v.z); uv.push(x / 40, y / 40); }));
+    for (let k = 0; k < prof.length - 1; k++) for (let i = 0; i < NA; i++) { const p0 = k * NA + i, p1 = k * NA + (i + 1) % NA; idx.push(p0, p0 + NA, p1, p1, p0 + NA, p1 + NA); }
+    for (const [k, zl] of [[0, -2.5], [prof.length - 1, 3]]) { const ci = pos.length / 3, v = toW(0, 0, zl); pos.push(v.x, v.y, v.z); uv.push(0, 0); for (let i = 0; i < NA; i++) k ? idx.push(k * NA + i, ci, k * NA + (i + 1) % NA) : idx.push(i, (i + 1) % NA, ci); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+    { let sum = 0; const c0 = toW(0, 0, 0.25), P = i => new V3(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]);
+      for (let t = 0; t < idx.length; t += 3) { const A = P(idx[t]), B2 = P(idx[t + 1]), C2 = P(idx[t + 2]); sum += new V3().subVectors(B2, A).cross(new V3().subVectors(C2, A)).dot(A.add(B2).add(C2).multiplyScalar(1 / 3).sub(c0)); }
+      if (sum < 0) for (let t = 0; t < idx.length; t += 3) { const q = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = q; } }
+    geo.computeVertexNormals(); add(g, geo, S, 0, 0, 0);
+    const Sm = mat('#' + new THREE.Color(it.color || '#a9a39c').multiplyScalar(0.78).getHexString(), 0.6);
+    for (const zl of [0.75, -1.15]) add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(R0.map(q => toW(q[0], q[1], zl)), true, 'centripetal'), 240, 0.1, 5, true), Sm, 0, 0, 0); }
+  // 扶手：一塊雕刻木件，前端在後腳頂上收圓，往後越來越寬、越來越高（下緣一道內凹弧線），末端張開夾住椅背側邊、與椅背背面齊平
+  for (const sd of [-1, 1]) {
+    const x0 = sd * fx;
+    rod(g, new V3(x0, 0.8, foot), new V3(x0, armY + 0.5, top), 2, L);
+    C(g, 1.4, 1.4, 0.8, x0, 0.4, foot, pad, 12);
+    const yL = (armY - cy) / Math.cos(tilt), back = toW(fx, yL, -2.5).z, zF = top + 3, zB = back, n = 30, R = 24, pos = [], uv = [], idx = [], mids = [];
+    for (let i = 0; i <= n; i++) { const t = i / n, z = zF + (zB - zF) * t, e = (zF - z), tip = e < 2.6 ? Math.max(0.35, Math.sqrt(1 - (1 - e / 2.6) ** 2)) : 1;
+      const W = (3.9 + 2.2 * t ** 2.2) * tip, yt = armY + 2 + 0.5 * t, H = 3.1 + 3.6 * t ** 2.6, xc = x0 + sd * 0.9 * t ** 2, yc = yt - H / 2; mids.push(new V3(xc, yc, z));
+      for (let j = 0; j <= R; j++) { const v = j / R * Math.PI * 2, c = Math.cos(v), sn = Math.sin(v), ce = Math.sign(c) * Math.pow(Math.abs(c), 0.4), se = Math.sign(sn) * Math.pow(Math.abs(sn), 0.4);
+        pos.push(xc + W / 2 * ce, yc + H / 2 * se, z); uv.push(j / R * 0.4, t * 0.6); } }
+    for (let i = 1; i <= n; i++) for (let j = 1; j <= R; j++) { const p0 = (R + 1) * (i - 1) + (j - 1), p1 = (R + 1) * i + (j - 1), p2 = (R + 1) * i + j, p3 = (R + 1) * (i - 1) + j; idx.push(p0, p1, p3, p1, p2, p3); }
+    for (const i0 of [0, n]) { const ci = pos.length / 3, m = mids[i0]; pos.push(m.x, m.y, m.z); uv.push(0.2, 0); for (let j = 0; j < R; j++) i0 ? idx.push(i0 * (R + 1) + j + 1, i0 * (R + 1) + j, ci) : idx.push(i0 * (R + 1) + j, i0 * (R + 1) + j + 1, ci); }   // 兩端封口方向相反
+    { let sum = 0; const P = k => new V3(pos[3 * k], pos[3 * k + 1], pos[3 * k + 2]);
+      for (let t = 0; t < idx.length; t += 3) { const A = P(idx[t]), B2 = P(idx[t + 1]), C2 = P(idx[t + 2]), cen = A.clone().add(B2).add(C2).multiplyScalar(1 / 3), m = mids[Math.round(Math.min(n, Math.max(0, (cen.z - zF) / (zB - zF) * n)))];
+        sum += new V3().subVectors(B2, A).cross(new V3().subVectors(C2, A)).dot(cen.sub(m)); }
+      if (sum < 0) for (let t = 0; t < idx.length; t += 3) { const q = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = q; } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); add(g, geo, L, 0, 0, 0);
   }
-  const bg = new THREE.BoxGeometry(bw, bh, bt2, 64, 8, 1), bp = bg.attributes.position;
-  for (let i = 0; i < bp.count; i++) {
-    let x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i);
-    const ex = Math.abs(x) - (bw / 2 - cr);
-    if (ex > 0) { const k = Math.sqrt(Math.max(0, 1 - (ex / cr) ** 2)); y *= k; z *= 0.55 + 0.45 * k; }
-    const a = x / Rb;
-    bp.setXYZ(i, Rb * Math.sin(a), y, z + Rb * (1 - Math.cos(a)));
-  }
-  bg.computeVertexNormals();
-  const bk = add(g, bg, S, 0, cy, cz); bk.rotation.x = -tilt;
-  return g;
+  // 整體縮放到設定的寬、深、高（量實際頂點）
+  const bb = new THREE.Box3().setFromObject(g, true), sz3 = bb.getSize(new V3()), out = new THREE.Group();
+  g.scale.set(w / sz3.x, h / sz3.y, d / sz3.z); g.position.set(-(bb.min.x + bb.max.x) / 2 * w / sz3.x, -bb.min.y * h / sz3.y, -(bb.min.z + bb.max.z) / 2 * d / sz3.z); out.add(g);
+  return out;
 }
 /* ---------- 自家商品：丹麥長凳（與丹麥餐桌同系列：木框＋上粗下細方腳，上放合成皮坐墊） ---------- */
 function buildDanishBench(it) {
