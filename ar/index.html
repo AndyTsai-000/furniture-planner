@@ -323,6 +323,9 @@ model-viewer[ar-status="session-started"] #arPrompt,model-viewer[ar-status="sess
 #cbSvg .gm{stroke:var(--line);stroke-width:1px;vector-effect:non-scaling-stroke}
 #cbSvg .gM{stroke:color-mix(in srgb,var(--ink3) 45%,transparent);stroke-width:1px;vector-effect:non-scaling-stroke}
 .cb-total{position:absolute;left:12px;top:10px;font-size:12.5px;color:var(--ink2);background:color-mix(in srgb,var(--card) 85%,transparent);padding:4px 10px;border-radius:8px;font-variant-numeric:tabular-nums;pointer-events:none}
+.cb-tools{position:absolute;right:12px;bottom:10px;display:flex;gap:6px}
+.cb-tools .cbtn{box-shadow:0 1px 4px rgba(0,0,0,.12);padding:7px 12px}
+.cb-tools .cbtn:disabled{opacity:.4}
 .cb-scale{position:absolute;left:12px;bottom:10px;font-size:11px;color:var(--ink3);pointer-events:none;display:flex;flex-direction:column;gap:2px}
 .cb-scale i{display:block;height:6px;border:1.5px solid var(--ink3);border-top:0}
 .cb-empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--ink2);font-size:14px;padding:20px;pointer-events:none}
@@ -589,6 +592,7 @@ model-viewer[ar-status="session-started"] .xr-rot{display:flex;position:absolute
     <div class="cb-plan" id="cbPlan">
       <svg id="cbSvg" preserveAspectRatio="xMidYMid meet"><g id="cbGrid"></g><g id="cbItems"></g></svg>
       <div class="cb-total" id="cbTotal"></div>
+      <div class="cb-tools"><button class="cbtn" id="cbPaste" hidden>貼上</button><button class="cbtn" id="cbUndo" disabled aria-label="復原上一個動作">↶ 復原</button></div>
       <div class="cb-scale" id="cbScale"><span>1 m</span><i id="cbScaleBar"></i></div>
       <div class="cb-empty" id="cbEmpty"><div><b>還沒有家具</b>按右上角「＋ 加家具」，<br>或在商品頁按「加入組合擺放」</div></div>
     </div>
@@ -1558,7 +1562,12 @@ function cbLoad(o) {
   }
   return { items, room: o && o.room && +o.room.w > 0 && +o.room.d > 0 ? { w: +o.room.w, d: +o.room.d } : null };
 }
+let cbRestoring = false;
 function cbSave() {
+  const now = JSON.stringify(cbData());
+  if (!CB.undo) { CB.undo = []; CB.redo = []; }
+  if (CB.last != null && now !== CB.last && !cbRestoring) { CB.undo.push(CB.last); if (CB.undo.length > 60) CB.undo.shift(); CB.redo = []; }
+  CB.last = now; if ($('cbUndo')) $('cbUndo').disabled = !CB.undo.length;
   try { localStorage.setItem(CB_KEY, JSON.stringify(cbData())); } catch (e) {}
   $('comboN').textContent = CB.items.length;
   const snap = cbData(); cbPack(snap).then(p => { CB.link = location.href.split('#')[0] + '#combo=' + p; });
@@ -1808,7 +1817,23 @@ const cbEdit = fn => { const i = CB.items.find(x => x.id === CB.sel); if (!i) re
 document.querySelectorAll('#cbSel [data-rot]').forEach(b => b.onclick = () => cbEdit(i => { const r = Math.round(i.r + +b.dataset.rot); i.r = ((r + 540) % 360) - 180; }));
 $('cbRot').oninput = e => { const i = CB.items.find(x => x.id === CB.sel); if (i) { i.r = +e.target.value; cbRender(); } };
 $('cbRot').onchange = () => cbEdit(() => {});
-$('cbDup').onclick = () => cbEdit(i => { const n = JSON.parse(JSON.stringify(i)); n.id = ++CB.nid; n.x = i.x + Math.round((i.w / 2 + 40) / 5) * 5; CB.items.push(n); CB.sel = n.id; });
+/* 複製／貼上：複製先記住這件，貼上一次放一件，排在原本那件右邊 */
+$('cbDup').onclick = () => { const i = CB.items.find(x => x.id === CB.sel); if (!i) return; CB.clip = JSON.parse(JSON.stringify(i)); CB.clipN = 0; $('cbPaste').hidden = false; toast(`已複製「${i.n || i.k}」，按「貼上」放進來`); };
+function cbPaste() {
+  const s = CB.clip; if (!s) return;
+  const t = s.r * Math.PI / 180, ew = Math.abs(s.w * Math.cos(t)) + Math.abs(s.d * Math.sin(t)), k = ++CB.clipN;
+  const n = JSON.parse(JSON.stringify(s)); n.id = ++CB.nid; n.x = s.x + k * Math.round((ew + 20) / 5) * 5;
+  CB.items.push(n); CB.sel = n.id; cbSave(); cbRender(); cbFitIfOut(); cbBuildSoon();
+}
+$('cbPaste').onclick = cbPaste;
+function cbRestore(from, to, msg) {
+  if (!CB.undo || !CB[from].length) { toast(from === 'undo' ? '沒有可以復原的動作' : '沒有可以重做的動作'); return; }
+  CB[to].push(CB.last); const o = cbLoad(JSON.parse(CB[from].pop()));
+  CB.items = o.items; CB.room = o.room; CB.sel = null; cbRestoring = true; cbSave(); cbRestoring = false;
+  cbRender(); cbFitIfOut(); cbBuildSoon(); toast(msg);
+}
+const cbUndo = () => cbRestore('undo', 'redo', '已復原'), cbRedo = () => cbRestore('redo', 'undo', '已重做');
+$('cbUndo').onclick = cbUndo;
 $('cbDel').onclick = () => { const i = CB.items.find(x => x.id === CB.sel); if (!i) return; CB.items = CB.items.filter(x => x !== i); CB.sel = null; cbSave(); cbRender(); cbBuildSoon(); };
 $('cbFrame').onchange = e => { frameOn = e.target.checked; $('frameOn').checked = frameOn; try { localStorage.setItem('ar-frame', frameOn ? '1' : '0'); } catch (err) {} cbBuildSoon(0); };
 
@@ -1841,7 +1866,14 @@ $('cbWall').onclick = () => {
   toast('已靠牆');
 };
 addEventListener('keydown', e => {
-  if (!$('combo').classList.contains('show') || !CB.sel || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (!$('combo').classList.contains('show')) return;
+  const ae = document.activeElement, mod = e.ctrlKey || e.metaKey, key = (e.key || '').toLowerCase();
+  if (/SELECT|TEXTAREA/.test(ae.tagName) || (ae.tagName === 'INPUT' && (ae.type !== 'range' || !mod))) return;
+  if (mod && key === 'z' && !e.shiftKey) { e.preventDefault(); cbUndo(); return; }
+  if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) { e.preventDefault(); cbRedo(); return; }
+  if (mod && key === 'v') { if (CB.clip) { e.preventDefault(); cbPaste(); } return; }
+  if (!CB.sel) return;
+  if (mod && key === 'c') { e.preventDefault(); $('cbDup').click(); return; }
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); $('cbDel').click(); return; }
   const k = { ArrowLeft: '-1,0,0', ArrowRight: '1,0,0', ArrowUp: '0,-1,0', ArrowDown: '0,1,0' }[e.key]; if (!k) return;
   e.preventDefault(); const b = document.querySelector(`#cbSel [data-mv="${k}"]`); if (b) b.click();
