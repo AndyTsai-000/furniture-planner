@@ -4659,9 +4659,9 @@ function buildSLegCoffee(it) { // S腳茶几：圓角長圓形陶板（下面一
   slab(0.8, 33.6, 1.2, Bd, 0);               // 黑色底板（內縮）
   slab(1.8, 33.2, 0.4, Bd, 0);               // 底板下緣往內收的一階
   // 鐵板中心線（側面 x, y）：左圈圓心 (-18, 21.4)、半徑 20，上方被桌面切掉
-  const T = 0.8, WB = 34, CX = -18, CY = 21.4, R = 20, pts = [];
+  const T = 0.8, WB = 34, DX = 10.5, CX = -18 + DX, CY = 21.4, R = 20, pts = [];   // DX：整組腳往右移，讓腳座在桌面下左右置中
   for (let a = 144.5; a < 360; a += 9) pts.push(new V3(CX + R * Math.cos(a * Math.PI / 180), CY + R * Math.sin(a * Math.PI / 180), 0));
-  for (const [x, y] of [[2, 21.4], [2.7, 26.5], [4.6, 30.8], [8, 32.8], [12.5, 31.9], [15.8, 27], [17.2, 20], [16.6, 12], [14.6, 5.5], [12.6, 0.45]]) pts.push(new V3(x, y, 0));
+  for (const [x, y] of [[2, 21.4], [2.7, 26.5], [4.6, 30.8], [8, 32.8], [12.5, 31.9], [15.8, 27], [17.2, 20], [16.6, 12], [14.6, 5.5], [12.6, 0.45]]) pts.push(new V3(x + DX, y, 0));
   const cv = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), N = 320, Q = [];
   for (let i = 0; i <= N; i++) { const c = cv.getPointAt(i / N), t = cv.getTangentAt(i / N), n = new V3(-t.y, t.x, 0);
     Q.push(s2 => z => new V3(c.x + n.x * s2 * T / 2, c.y + n.y * s2 * T / 2, z)); }
@@ -4692,7 +4692,7 @@ function buildDollyTable(it) { // 朵莉茶几：上層一片圓潤不規則的�
   { const m = C(g, (R - 0.8) * sx, (R - 0.8) * sx, 0.8 * sy, cx * sx, 0.4 * sy, cz * sz, Dk, 72); m.scale.z = sz / sx; }
   return g;
 }
-function buildJupiterTable(it) { // 木星茶几：圓形陶板（Ø86.5）放在 Ø90 的實木圓框上（框下緣圓角）。三支實木腳：前左、前右兩片厚板腳沿半徑方向擺（外緣齊桌邊、頂端圓角露在木框邊上，底下兩角圓），後面一支上粗下細、底部圓的圓柱腳；下層一片圓形實木層板，前緣切成直線、兩端尖舌穿過兩片板腳，後面圓柱腳也穿過層板
+function buildJupiterTable(it) { // 木星茶几：圓形陶板（Ø86.5）放在 Ø90 的實木圓框上（框下緣圓角）。三支實木腳：前左、前右兩片厚板腳沿半徑方向擺（外緣齊桌邊、頂端圓角露在木框邊上，底下兩角圓），後面一支上粗下細、底部圓的圓柱腳；下層一片正圓形實木置物板，穿過兩片板腳和後面的圓柱腳
   const out = new THREE.Group(), g = new THREE.Group(); out.add(g); g.scale.set(it.w / 90, it.h / 36, it.d / 90);
   const Cer = topMat(it), Wd = surfMat('wood', it.color2 || '#d8c2b2');
   // 桌面：木框（下緣圓角）＋陶板
@@ -4712,11 +4712,8 @@ function buildJupiterTable(it) { // 木星茶几：圓形陶板（Ø86.5）放�
   // 後面的圓柱腳：上粗下細、底部圓
   { const pf = [[0, 0], [2.6, 0.15], [3.6, 1], [4, 2.8], [4.8, 32.4], [0, 32.4]].map(([r, y]) => new THREE.Vector2(r, y));
     add(g, new THREE.LatheGeometry(new THREE.SplineCurve(pf.slice(0, 5)).getPoints(30).concat([pf[5]]), 40), Wd, 0, 0, -31); }
-  // 下層層板：圓（半徑 34）前緣切直線，兩端尖舌穿過板腳；邊緣圓角
-  { const sh = new THREE.Shape(), ZF = 20.5; sh.moveTo(-37.5, -ZF); sh.lineTo(37.5, -ZF);
-    sh.quadraticCurveTo(41.5, -ZF + 0.3, 40, -18.2); sh.quadraticCurveTo(36.5, -15, 31.4, -13.1);
-    const a0 = Math.atan2(-13.1, 31.4); sh.absarc(0, 0, 34, a0, Math.PI - a0, false);
-    sh.quadraticCurveTo(-36.5, -15, -40, -18.2); sh.quadraticCurveTo(-41.5, -ZF + 0.3, -37.5, -ZF);
+  // 下層置物板：正圓（半徑 36），穿過兩片板腳與後面的圓柱腳；邊緣圓角
+  { const sh = new THREE.Shape(); sh.absarc(0, 0, 36, 0, Math.PI * 2, false);
     const geo = new THREE.ExtrudeGeometry(sh, { depth: 2.2, bevelEnabled: true, bevelThickness: 0.6, bevelSize: 0.9, bevelSegments: 3, curveSegments: 48 });
     { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 90 + 0.5, uv.getY(i) / 90 + 0.5); }
     geo.rotateX(-Math.PI / 2); geo.translate(0, 14.2, 0); add(g, geo, Wd, 0, 0, 0); }
