@@ -4781,6 +4781,103 @@ function buildYuanNight(it) { // 元圓床頭櫃：一整圈圓角的木殼（�
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) C(g, 1.2, 1.2, 1.2, sx * 20.5, 0.6, sz * 13.5, Ft, 20);   // 黑色小腳墊
   return out;
 }
+function buildYuanVanity(it) { // 元圓化妝台：左右兩片落地側板，頂端外側大圓角（瀑布邊）；桌面是兩片上掀蓋（左大右小，中間一道縫）；蓋子下一長一短兩個抽屜，外側角圓、四周一圈往內退的深色縫；右邊一個單門收納櫃（門下一條底板、左邊一片落地隔板）；左邊容膝空間，最裡面背板＋靠下一條橫檔；底下黑色小腳墊
+  const out = new THREE.Group(), g = new THREE.Group(); out.add(g); g.scale.set(it.w / 90, it.h / 76, it.d / 48);
+  const Wd = surfMat('wood', it.color || '#a58572'), Dk = surfMat('wood', '#' + new THREE.Color(it.color || '#a58572').multiplyScalar(0.45).getHexString()), Ft = mat('#151515', 0.7);
+  const T = 3.8, xi = 45 - T, zF = 24, e = 0.3, gl = 1, Gv = surfMat('wood', '#' + new THREE.Color(it.color || '#a58572').multiplyScalar(0.7).getHexString());
+  // 左右側板：前視輪廓擠出整個深度，頂端外側圓角
+  for (const sd of [-1, 1]) {
+    const x0 = sd < 0 ? -45 + e : xi + e, x1 = sd < 0 ? -xi - e : 45 - e, y0 = gl + e, y1 = 76 - e, r = x1 - x0, sh = new THREE.Shape();
+    if (sd < 0) { sh.moveTo(x0, y0); sh.lineTo(x1, y0); sh.lineTo(x1, y1); sh.absarc(x1, y1 - r, r, Math.PI / 2, Math.PI, false); sh.lineTo(x0, y0); }
+    else { sh.moveTo(x0, y0); sh.lineTo(x1, y0); sh.lineTo(x1, y1 - r); sh.absarc(x0, y1 - r, r, 0, Math.PI / 2, false); sh.lineTo(x0, y0); }
+    const geo = yyUV(new THREE.ExtrudeGeometry(sh, { depth: 48 - 2 * e, bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelSegments: 3, curveSegments: 16 }));
+    add(g, geo, Wd, 0, 0, -24 + e);
+    B(g, 1, 69.5, 1.2, sd * (xi - 0.5), 3 + 69.5 / 2, zF - 1.6, Gv);                                        // 側板內緣往內退的一圈內框
+    for (const z of [-20, 20]) C(g, 1, 1, gl, sd * (45 - T / 2), gl / 2, z, Ft, 16);
+  }
+  // 兩片上掀蓋（左大右小）
+  const xd = 13.4, lt = 2.2;
+  RB(g, xd - 0.1 + xi, lt, 48, 0.3, (-xi + xd - 0.1) / 2, 76 - lt / 2, 0, Wd);
+  RB(g, xi - xd - 0.1, lt, 48, 0.3, (xd + 0.1 + xi) / 2, 76 - lt / 2, 0, Wd);
+  B(g, 2 * xi, 1, 1.2, 0, 76 - lt - 0.5, zF - 1.6, Gv);                                                  // 蓋子下方往內退的內框
+  // 內部（只從縫看得到，深色）
+  B(g, 2 * xi, 76 - lt - 1 - 58.7, 46, 0, (58.7 + 76 - lt - 1) / 2, -1, Dk);                             // 抽屜層
+  B(g, xi - xd, 57.6 - 3, 46, 0, 0, 0, Dk).position.set((xd + xi) / 2, (3 + 57.6) / 2, -1);              // 收納櫃
+  // 抽屜面與門：外側角圓
+  const panel = (x0, x1, y0, y1, r) => { const geo = yyUV(new THREE.ExtrudeGeometry(yyRR(x1 - x0 - 0.4, y1 - y0 - 0.4, r), { depth: 1.6, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.2, bevelSegments: 3, curveSegments: 12 })); add(g, geo, Wd, (x0 + x1) / 2, (y0 + y1) / 2, zF - 0.5 - 1.8); };
+  panel(-xi + 1.2, xd - 0.15, 58.6, 72.6, [0.3, 0.3, 0.3, 1.6]);                                          // 左邊長抽屜
+  panel(xd + 0.15, xi - 1.2, 58.6, 72.6, [0.3, 0.3, 1.6, 0.3]);                                           // 右邊小抽屜
+  panel(xd + 1.8, xi - 1.2, 5.8, 58.1, [0.3, 1.2, 0.3, 0.3]);                                             // 收納櫃門
+  // 收納櫃：左邊落地隔板、門下底板
+  B(g, 1.8, 58.6 - gl, 47.4, xd + 0.9, (gl + 58.6) / 2, -0.3, Wd);
+  for (const z of [-20, 20]) C(g, 1, 1, gl, xd + 2.5, gl / 2, z, Ft, 16);
+  B(g, xi - xd - 1.8, 2.6, 46, (xd + 1.8 + xi) / 2, 3 + 1.3, -0.5, Wd);
+  // 容膝空間：底面（抽屜下緣）、背板、靠下的橫檔
+  B(g, xi + xd, 1.2, 46, (-xi + xd) / 2, 58.0, -1, Wd);
+  B(g, xi + xd, 58 - 16.4, 1.2, (-xi + xd) / 2, (16.4 + 58) / 2, -22.8, Wd);
+  B(g, xi + xd, 4.2, 2.2, (-xi + xd) / 2, 12.2 + 2.1, -22.3, Wd);
+  return out;
+}
+function buildBakerNight(it) { // 貝克床頭櫃：白紋陶板檯面（四角圓、底下一道深色細邊）；灰色烤漆櫃身四個直角都是圓角，正面一個抽屜（四周細縫，上緣正中間往下切一道凹槽當把手）；深色實木底座：四支上粗下細的方腳（外側垂直、內側往下收），四面橫檔，腳與橫檔接合處是小圓弧；黑色小腳墊
+  const out = new THREE.Group(), g = new THREE.Group(); out.add(g); g.scale.set(it.w / 50.5, it.h / 52.5, it.d / 45);
+  const W = 50.5, D = 45, Cer = topMat(it), L = mat(it.color2 || '#56575c', 0.55), Wd = surfMat('wood', it.color3 || '#4b3428'), Gap = mat('#151517', 0.9), Ft = mat('#151515', 0.7);
+  const gl = 0.8, yB = 27, yT = 51.3, cr = 3;
+  // 櫃身（平面圓角）＋陶板
+  { const geo = yyUV(new THREE.ExtrudeGeometry(yyRR(W - 0.4, D - 0.55, cr - 0.2), { depth: yT - yB - 0.4, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.2, bevelSegments: 3, curveSegments: 12 }), 60); geo.rotateX(-Math.PI / 2); add(g, geo, L, 0, yB + 0.2, -0.075); }
+  { const geo = new THREE.ExtrudeGeometry(yyRR(W - 0.3, D - 0.3, cr), { depth: 0.3, bevelEnabled: false, curveSegments: 12 }); geo.rotateX(-Math.PI / 2); add(g, geo, mat('#2a2a2c', 0.7), 0, yT, 0); }
+  { const geo = yyUV(new THREE.ExtrudeGeometry(yyRR(W - 0.3, D - 0.3, cr - 0.15), { depth: 0.6, bevelEnabled: true, bevelThickness: 0.15, bevelSize: 0.15, bevelSegments: 3, curveSegments: 12 }), 60); geo.rotateX(-Math.PI / 2); add(g, geo, Cer, 0, yT + 0.45, 0); }
+  // 抽屜：四周一圈深色細縫，面板上緣正中間切一道凹槽
+  const x0 = -W / 2 + 2.6, x1 = W / 2 - 2.6, y0 = yB + 0.9, y1 = yT - 1.8, nw = (x1 - x0) * 0.39, nd = 1.8;
+  B(g, x1 - x0 + 0.5, y1 - y0 + 0.5, 0.05, 0, (y0 + y1) / 2, D / 2 - 0.1, Gap);
+  { const sh = new THREE.Shape(); sh.moveTo(x0, y0); sh.lineTo(x1, y0); sh.lineTo(x1, y1); sh.lineTo(nw / 2, y1); sh.lineTo(nw / 2, y1 - nd); sh.lineTo(-nw / 2, y1 - nd); sh.lineTo(-nw / 2, y1); sh.lineTo(x0, y1); sh.lineTo(x0, y0);
+    const geo = yyUV(new THREE.ExtrudeGeometry(sh, { depth: 1.9, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.1, bevelSegments: 2 }), 60); add(g, geo, L, 0, 0, D / 2 - 2); }
+  // 實木底座：四支方腳（外側垂直、內側往下收）
+  const lt = 4.4, lb = 3, lh = yB - gl;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const geo = new THREE.BoxGeometry(lt, lh, lt, 1, 1, 1), P = geo.attributes.position;
+    for (let i = 0; i < P.count; i++) if (P.getY(i) < 0) { if (P.getX(i) * sx < 0) P.setX(i, P.getX(i) + sx * (lt - lb)); if (P.getZ(i) * sz < 0) P.setZ(i, P.getZ(i) + sz * (lt - lb)); }
+    geo.computeVertexNormals(); yyUV(geo, 1);
+    add(g, geo, Wd, sx * (W / 2 - 0.4 - lt / 2), gl + lh / 2, sz * (D / 2 - 0.4 - lt / 2));
+    C(g, 1, 1, gl, sx * (W / 2 - 0.4 - lb / 2 - (lt - lb) * 0.0), gl / 2, sz * (D / 2 - 0.4 - lb / 2), Ft, 16);
+  }
+  // 四面橫檔（略退於腳面）＋腳與橫檔接合處的小圓弧
+  const rh = 3, rt = 2, rr = 1.3, fil = new THREE.Shape(); fil.moveTo(0, 0); fil.lineTo(0, -rr); fil.absarc(rr, -rr, rr, Math.PI, Math.PI / 2, true); fil.lineTo(0, 0);
+  const filGeo = new THREE.ExtrudeGeometry(fil, { depth: rt, bevelEnabled: false, curveSegments: 10 }), WdD = Wd.clone(); WdD.side = THREE.DoubleSide;
+  const ix = W / 2 - 0.4 - lt, iz = D / 2 - 0.4 - lt;
+  for (const sz of [-1, 1]) { const z = sz * (D / 2 - 0.4 - 0.6 - rt / 2); B(g, 2 * ix, rh, rt, 0, yB - rh / 2, z, Wd);
+    for (const sx of [-1, 1]) { const m = add(g, filGeo, WdD, sx * ix, yB - rh, z - rt / 2); m.scale.x = -sx; } }
+  for (const sx of [-1, 1]) { const x = sx * (W / 2 - 0.4 - 0.6 - rt / 2); B(g, rt, rh, 2 * iz, x, yB - rh / 2, 0, Wd);
+    for (const sz of [-1, 1]) { const m = add(g, filGeo, WdD, x + rt / 2, yB - rh, sz * iz); m.rotation.y = -Math.PI / 2; m.scale.x = -sz; } }
+  return out;
+}
+function buildFiaNight(it) { // 菲亞床頭櫃：霧面烤漆，兩個圓角管狀櫃體上下疊（正面看四角大圓角，中間一道細縫），各嵌一個圓角抽屜面（四周細縫）；把手是皮革吊環，頂端一顆黃銅圓扣、下半段微微往外翹；底下一個內縮的底座＋小腳墊
+  const out = new THREE.Group(), g = new THREE.Group(); out.add(g); g.scale.set(it.w / 50, it.h / 50.5, it.d / 40);
+  const L = mat(it.color || '#d8d1c6', 0.55), Lt = surfMat('leather', it.color2 || '#c98a4a'), Br = mat('#c9a86a', 0.3), Gl = mat('#9a9a9c', 0.5);
+  const Dk = mat('#' + new THREE.Color(it.color || '#d8d1c6').multiplyScalar(0.35).getHexString(), 0.8);
+  const W = 50, base = 1.9, gap = 0.5, mh = (50.5 - base - gap) / 2, rim = 1.8, zF = 20;
+  for (let k = 0; k < 2; k++) {
+    const yc = base + k * (mh + gap) + mh / 2;
+    // 圓角管狀櫃體（前後開口，前緣小圓角）
+    { const sh = yyRR(W - 0.4, mh - 0.4, 5.3); sh.holes.push(yyRR(W - 2 * rim + 0.4, mh - 2 * rim + 0.4, 3.9));
+      const geo = yyUV(new THREE.ExtrudeGeometry(sh, { depth: 40 - 0.4, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.2, bevelSegments: 3, curveSegments: 20 }), 60);
+      add(g, geo, L, 0, yc, -zF + 0.2); }
+    B(g, W - 2 * rim, mh - 2 * rim, 1, 0, yc, -zF + 0.5, L);                                              // 背板
+    B(g, W - 2 * rim, mh - 2 * rim, 0.2, 0, yc, zF - 3, Dk);                                               // 抽屜縫後面的深色
+    // 抽屜面：圓角、略退於外框
+    { const geo = yyUV(new THREE.ExtrudeGeometry(yyRR(W - 2 * rim - 0.9, mh - 2 * rim - 0.9, 3.4), { depth: 1.6, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.2, bevelSegments: 3, curveSegments: 16 }), 60);
+      add(g, geo, L, 0, yc, zF - 0.5 - 1.8); }
+    // 皮革吊環把手＋黃銅圓扣
+    const fz = zF - 0.5, top = yc + 1.5, strap = yyRR(2.2, 6, [1.1, 1.1, 0.3, 0.3]);
+    { const geo = new THREE.ExtrudeGeometry(strap, { depth: 0.3, bevelEnabled: false, curveSegments: 12 }); add(g, geo, Lt, 0, top - 3, fz); }            // 貼在抽屜面的內層
+    { const p = new THREE.Group(); p.position.set(0, top, fz + 0.3); p.rotation.x = -0.2; g.add(p);
+      const geo = new THREE.ExtrudeGeometry(strap, { depth: 0.35, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2, curveSegments: 12 }); add(p, geo, Lt, 0, -3, 0); }
+    C(g, 0.95, 0.95, 0.45, 0, top - 1.1, fz + 0.95, Br, 24).rotation.x = Math.PI / 2;
+  }
+  // 內縮的底座＋小腳墊
+  B(g, 33, base - 0.6, 30, 0, 0.6 + (base - 0.6) / 2, 0, L);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) C(g, 0.9, 0.9, 0.6, sx * 15, 0.3, sz * 13, Gl, 16);
+  return out;
+}
 function buildMiyazakiChair(it) {
   const g = new THREE.Group(), { w, d, h } = it;
   const S = fabMat(it), L = surfMat('wood', it.color2), pad = mat('#2b2b2b', 0.8);
@@ -5873,10 +5970,13 @@ const TYPES = {
   ownBaer:     { name: '柏爾書桌', cat: '自家商品', w: 147.5, d: 56.5, h: 75, color: '#f1efea', color2: '#1b1a19', color3: '#161616', c1: '陶板顏色', c2: '抽屜與底板木頭顏色', c3: '鐵件顏色', build: buildBaerDesk, own: true },
   ownHemingway: { name: '海明威化妝台', cat: '自家商品', w: 140, d: 55, h: 126, color: '#77726f', color2: '#c9a659', c1: '烤漆顏色', c2: '金屬顏色（把手、腳座、鏡框）', build: buildHemingwayVanity, opts: [VAN_SIDE_OPT, VAN_MIRROR_OPT], def: { side: 'left', mir: 'on' }, wall: true, own: true },
   ownLuhe:     { name: '旅禾化妝台', cat: '自家商品', w: 136, d: 44, h: 125, color: '#e4ddd4', color2: '#ecebe8', color3: '#a08a5c', c1: '木頭顏色', c2: '抽屜面（美耐皿）顏色', c3: '鐵件顏色', build: buildLuheVanity, opts: [VAN_SIDE_OPT, VAN_MIRROR_OPT], def: { side: 'left', mir: 'on' }, own: true },
+  ownYuanVanity: { name: '元圓化妝台', cat: '自家商品', w: 90, d: 48, h: 76, color: '#a58572', c1: '木頭顏色', build: buildYuanVanity, wall: true, own: true },
   ownPuff:     { name: '泡芙化妝椅', cat: '自家商品', w: 47, d: 52, h: 65, color: '#ecd2c0', color2: '#b98289', color3: '#4a3f3a', c1: '椅身布料', c2: '坐墊與椅背布料', c3: '底座顏色', build: buildPuffStool, own: true },
   ownTawu:     { name: '塔烏床頭櫃', cat: '自家商品', w: 50, d: 50, h: 51, color: '#f2f0ec', color2: '#1c1b1a', color3: '#1b1b1c', c1: '陶板顏色', c2: '木頭顏色', c3: '底板顏色', build: buildTawuNight, opts: [TOPMAT_OPT], def: { topmat: 'slate' }, own: true },
   ownTawuBox:  { name: '哈克床頭櫃', cat: '自家商品', w: 52, d: 46, h: 50, color: '#f2f0ec', color2: '#c9c5bf', color3: '#3b302b', c1: '陶板顏色', c2: '烤漆顏色', c3: '木腳顏色', build: buildLacquerNight, opts: [TOPMAT_OPT], def: { topmat: 'slate' }, own: true },
   ownYuanNS:   { name: '元圓床頭櫃', cat: '自家商品', w: 53, d: 39, h: 46, color: '#a58572', c1: '木頭顏色', build: buildYuanNight, own: true },
+  ownBaker:    { name: '貝克床頭櫃', cat: '自家商品', w: 50.5, d: 45, h: 52.5, color: '#f1f0ee', color2: '#56575c', color3: '#4b3428', c1: '陶板顏色', c2: '烤漆顏色', c3: '木腳顏色', build: buildBakerNight, opts: [TOPMAT_OPT], def: { topmat: 'marble' }, own: true },
+  ownFia:      { name: '菲亞床頭櫃', cat: '自家商品', w: 50, d: 40, h: 50.5, color: '#d8d1c6', color2: '#c98a4a', c1: '烤漆顏色', c2: '皮革把手顏色', build: buildFiaNight, own: true },
   ownDorn:     { name: '多恩茶几', cat: '自家商品', w: 100, d: 96, h: 35, color: '#cbc2b6', color2: '#2f2b28', c1: '陶板顏色', c2: '金屬顏色', build: buildDornTable, opts: [TOPMAT_OPT], def: { topmat: 'slate' }, own: true },
   scEntryTall: { name: '玄關高櫃',   cat: '系統櫃', sub: '玄關櫃', w: 100, d: 40, h: 240, color: '#c49a6c', color2: '#f1ebe1', c1: '門片顏色', c2: '櫃體顏色', build: buildSysCab, floatBottom: 20, niches: [[0.40, 0.55]], wall: true, opts: SC_OPTS, def: { door: 'swing', handle: 'push', finish: 'wood', shelves: '4', drawers: '0' } },
   scEntryLow:  { name: '玄關矮櫃',   cat: '系統櫃', sub: '玄關櫃', w: 120, d: 38, h: 90, color: '#c49a6c', color2: '#f1ebe1', c1: '門片顏色', c2: '櫃體顏色', build: buildSysCab, floatBottom: 15, wall: true, opts: SC_OPTS, def: { door: 'swing', handle: 'groove', finish: 'wood', shelves: '2', drawers: '0' } },
@@ -8042,7 +8142,7 @@ const SUB_ORDER = {
   '擺飾': ['掛畫', '藝術品', '花藝植栽', '香氛', '相框', '托盤收納', '餐具', '時鐘', '書本'],
 };
 const TYPE_SUB = {
-  ownRecliner: '沙發', ownDanSofa: '沙發', ownLetItBe: '沙發', ownRoundChaise: '沙發', own171: '沙發', ownAthena: '沙發', own120: '沙發', own120Ott: '沙發', ownFloatL: '沙發', ownAmis: '床台', ownMila: '床台', ownEmma: '床台', ownYuanBed: '床台', ownDanish: '餐桌', ownPencil: '餐桌', ownHeart: '餐桌', ownVChair: '餐椅', ownMiyazaki: '餐椅', ownDoll: '餐椅', ownCY127: '餐椅', ownINN: '餐椅', ownOgawa: '餐椅', ownCH08: '餐椅', ownBar215: '吧檯椅', ownWalnutBar: '吧檯椅', ownDanishBench: '長凳', ownOvalSide: '邊几', ownDali: '書桌', ownEgger: '書桌', ownBaer: '書桌', ownHemingway: '化妝台', ownLuhe: '化妝台', ownPuff: '化妝椅', ownMoon: '化妝椅', ownBerry: '化妝椅', ownTawu: '床頭櫃', ownTawuBox: '床頭櫃', ownYuanNS: '床頭櫃', ownDorn: '茶几', ownAshBig: '茶几', ownAshSmall: '茶几', ownSLeg: '茶几', ownDolly: '茶几', ownJupiter: '茶几', ashSet: '茶几', set123: '沙發', armchair: '沙發', sofa2: '沙發', sofa: '沙發', lsofa: '沙發', baysofa: '沙發',
+  ownRecliner: '沙發', ownDanSofa: '沙發', ownLetItBe: '沙發', ownRoundChaise: '沙發', own171: '沙發', ownAthena: '沙發', own120: '沙發', own120Ott: '沙發', ownFloatL: '沙發', ownAmis: '床台', ownMila: '床台', ownEmma: '床台', ownYuanBed: '床台', ownDanish: '餐桌', ownPencil: '餐桌', ownHeart: '餐桌', ownVChair: '餐椅', ownMiyazaki: '餐椅', ownDoll: '餐椅', ownCY127: '餐椅', ownINN: '餐椅', ownOgawa: '餐椅', ownCH08: '餐椅', ownBar215: '吧檯椅', ownWalnutBar: '吧檯椅', ownDanishBench: '長凳', ownOvalSide: '邊几', ownDali: '書桌', ownEgger: '書桌', ownBaer: '書桌', ownHemingway: '化妝台', ownLuhe: '化妝台', ownYuanVanity: '化妝台', ownPuff: '化妝椅', ownMoon: '化妝椅', ownBerry: '化妝椅', ownTawu: '床頭櫃', ownTawuBox: '床頭櫃', ownYuanNS: '床頭櫃', ownBaker: '床頭櫃', ownFia: '床頭櫃', ownDorn: '茶几', ownAshBig: '茶几', ownAshSmall: '茶几', ownSLeg: '茶几', ownDolly: '茶几', ownJupiter: '茶几', ashSet: '茶几', set123: '沙發', armchair: '沙發', sofa2: '沙發', sofa: '沙發', lsofa: '沙發', baysofa: '沙發',
   lounge: '單椅', shellchair: '單椅', wingchair: '單椅', woodchair: '單椅', pouf: '椅凳', bench: '椅凳',
   coffee: '茶几', coffeeset: '茶几', side: '茶几', tvcab: '電視櫃',
   dining: '餐桌', round: '餐桌', chair: '餐椅', bartable: '吧檯桌', barround: '吧檯桌', barwall: '吧檯桌', barstool: '吧檯椅', barstoolBack: '吧檯椅', barstoolWood: '吧檯椅', barstoolSwivel: '吧檯椅', sideboard: '餐櫃', kitchen: '廚房',
