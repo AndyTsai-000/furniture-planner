@@ -6045,7 +6045,7 @@ function carryAcc(cab, list) {
     const g = objById.get(o.id); if (g) { g.position.set(o.x, o.elev || 0, o.z); g.rotation.y = -o.rot * deg; }
   }
 }
-const CATS = ['全部', '自家商品', '客廳', '餐廳', '臥室', '書房', '玄關', '衛浴', '窗簾', '燈具', '家電', '配件', '擺飾'];
+const CATS = ['全部', '自家商品', '家具組合', '客廳', '餐廳', '臥室', '書房', '玄關', '衛浴', '窗簾', '燈具', '家電', '配件', '擺飾'];
 const TYPES = {
   ownRecliner: { name: '131型沙發', cat: '自家商品', w: 276, d: 105, h: 105, color: '#b9bcc2', color2: '#86aecb', c1: '布料顏色', c2: '抱枕顏色', build: buildReclinerSofa, opts: [SEATS_OPT], def: { seats: '3' }, wall: true, own: true },
   ownDanSofa:  { name: '丹麥沙發', cat: '自家商品', w: 210, d: 90, h: 90, color: '#cfc8b8', color2: '#d9b382', c1: '布料顏色', c2: '木腳顏色', build: buildDanishSofa, opts: [SEATS_OPT], def: { seats: '2' }, wall: true, own: true },
@@ -8735,6 +8735,7 @@ let OWN_ONLY = false; try { OWN_ONLY = localStorage.getItem('fp-own-only') === '
 const thumbs = {};
 // 各空間底下的品項分類
 const SUB_ORDER = {
+  '家具組合': ['客廳', '餐廳', '臥室'],
   '自家商品': ['沙發', '床台', '床頭櫃', '化妝台', '化妝椅', '書桌', '餐桌', '餐椅', '吧檯椅', '長凳', '椅凳', '茶几', '邊几'],
   '客廳': ['沙發', '單椅', '椅凳', '茶几', '電視櫃'],
   '餐廳': ['餐桌', '餐椅', '吧檯桌', '吧檯椅', '餐櫃', '廚房'],
@@ -8769,9 +8770,10 @@ const TYPE_SUB = {
   wallart: '掛畫', sculpture: '藝術品', vase: '花藝植栽', plant: '花藝植栽', tableware: '餐具', clock: '時鐘', books: '書本',
   drape: '布簾', layered: '布簾', sheer: '布簾', zebra: '捲簾', roller: '捲簾', roman: '捲簾', woodblind: '百葉簾', alublind: '百葉簾',
 };
-Object.assign(TYPE_SUB, { yuanBed: '床台', yuanRoom: '床台', danishDine: '餐桌', set120: '沙發' });
+Object.assign(TYPE_SUB, { set123: '客廳', ashSet: '客廳', set120: '客廳', danishDine: '餐廳', yuanBed: '臥室', yuanRoom: '臥室' });   // 家具組合依空間分
 const libEntries = () => [
-  ...Object.entries(SETS).map(([k, t]) => ({ key: 'set:' + k, thumb: k, t, sub: TYPE_SUB[k] || '其他', size: t.size })),
+  // 家具組合自成一類；勾「只看自家商品」時，自家的組合放在自家商品最前面的「組合」
+  ...Object.entries(SETS).map(([k, t]) => { const own = t.cat === '自家商品', mine = OWN_ONLY && own; return { key: 'set:' + k, thumb: k, t: { ...t, cat: mine ? '自家商品' : '家具組合', own }, sub: mine ? '組合' : TYPE_SUB[k] || '客廳', size: t.size }; }),
   ...Object.entries(TYPES).filter(([, t]) => t.cat !== '系統櫃' && !t.person).map(([k, t]) => ({ key: k, thumb: k, t, sub: TYPE_SUB[k] || '其他', size: `${t.own ? '自家款・' : optsOf(t).length ? '多款式・' : ''}${t.w}×${t.d}×${t.h}` })),
 ];
 const libCard = e => `<button class="card" draggable="true" data-type="${e.key}"><div class="th">${thumbs[e.thumb] ? `<img src="${thumbs[e.thumb]}" alt="" loading="lazy">` : ''}</div><span class="n">${e.t.name}</span><span class="s">${e.size}</span></button>`;
@@ -8781,7 +8783,7 @@ function renderLib() {
   $('#tabs').style.display = OWN_ONLY ? 'none' : '';
   const all = libEntries().filter(e => !OWN_ONLY || e.t.cat === '自家商品' || e.t.own), q = libQuery.trim();
   $('#tabs').innerHTML = CATS.map(c => `<button class="${!q && c === curCat ? 'on' : ''}" data-cat="${c}">${c}</button>`).join('');
-  const subs = curCat === '全部' || q ? [] : SUB_ORDER[curCat] || [];
+  const subs = curCat === '全部' || q ? [] : OWN_ONLY ? ['組合', ...SUB_ORDER['自家商品']] : SUB_ORDER[curCat] || [];
   $('#subtabs').innerHTML = subs.length > 1 ? ['全部', ...subs].map(sb => `<button class="${sb === curSub ? 'on' : ''}" data-sub="${sb}">${sb}</button>`).join('') : '';
   let html;
   if (q) {
