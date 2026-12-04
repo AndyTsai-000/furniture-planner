@@ -1816,9 +1816,11 @@ function shell120(g, w, d, legH, armTop, M, St, arms) {
   right.push([xc, yc]);
   for (let i = 1; i <= 10; i++) { const th = -Math.PI / 2 + (Math.PI / 2 - a) * i / 10; right.push([xc + R * Math.cos(th), yc + R + R * Math.sin(th)]); }
   for (let i = 1; i <= 12; i++) { const e = right[10]; right.push([e[0] + Math.sin(a) * L * i / 12, e[1] + Math.cos(a) * L * i / 12]); }
-  if (arms === 'both') for (let i = right.length - 1; i >= 0; i--) P.push([-right[i][0], right[i][1]]); else P.push([-w / 2 + t / 2, yc]);
+  if (arms === 'both') for (let i = right.length - 1; i >= 0; i--) P.push([-right[i][0], right[i][1]]);
+  else { const xl = -(w / 2 - t / 2 - R); for (let i = 10; i >= 1; i--) { const th = -Math.PI / 2 + Math.PI / 3 * i / 10; P.push([xl - R * Math.cos(th), yc + R + R * Math.sin(th)]); } }   // 沒扶手那一側：底部一樣是圓弧轉角，只微微往上包住坐墊底
   P.push([0, yc], ...right);
-  const n = P.length - 1, zb = -d / 2 + 0.5, zf = d / 2, rz = Math.min(13, armTop - legH - t), zF = y => { const q = Math.min(1, Math.max(0, (y - (armTop - rz)) / rz)); return zf - rz * (1 - Math.sqrt(1 - q * q)); };
+  const n = P.length - 1, zb = -d / 2 + 0.5, zf = d / 2, rz = Math.min(30, (armTop - legH - t) * 0.8), zF = y => { const q = Math.min(1, Math.max(0, (y - (armTop - rz)) / rz)); return zf - rz * (1 - Math.sqrt(1 - q * q)); };   // 照實品：扶手前端是一道大圓弧，一路彎到底座
+  const rb = 7, zB = y => { const q = Math.min(1, Math.max(0, (y - (armTop - rb)) / rb)); return zb + rb * (1 - Math.sqrt(1 - q * q)); };   // 扶手後上角也是圓的
   const ring = k => {                                                       // 一圈斷面：外側走一趟、扶手頂繞半圈、內側走回來、另一端再繞半圈
     const out = [], inn = [], hh = t / 2 * k, N = [];
     for (let i = 0; i <= n; i++) { const A = P[Math.max(0, i - 1)], B_ = P[Math.min(n, i + 1)], tx = B_[0] - A[0], ty = B_[1] - A[1], l = Math.hypot(tx, ty); N.push([ty / l, -tx / l, tx / l, ty / l]); }
@@ -1828,7 +1830,7 @@ function shell120(g, w, d, legH, armTop, M, St, arms) {
   };
   const rings = [[0, 1], [0.5, 1], [1, 1], [2, 0.86], [3, 0.5]], pos = [], idx = [];
   let K = 0;
-  rings.forEach(([u, k]) => { const r = ring(k); K = r.length; r.forEach(([x, y]) => { const f = zF(y); pos.push(x, y, u <= 1 ? zb + (f - 1.6 - zb) * u : u === 2 ? f - 0.6 : f); }); });
+  rings.forEach(([u, k]) => { const r = ring(k); K = r.length; r.forEach(([x, y]) => { const f = zF(y); const b0 = zB(y); pos.push(x, y, u <= 1 ? b0 + (f - 1.6 - b0) * u : u === 2 ? f - 0.6 : f); }); });
   for (let j = 0; j < rings.length - 1; j++) for (let k = 0; k < K; k++) { const a0 = j * K + k, b0 = j * K + (k + 1) % K, c0 = (j + 1) * K + (k + 1) % K, d0 = (j + 1) * K + k; idx.push(a0, b0, c0, a0, c0, d0); }
   const capFace = (o, front) => { const tri = (x, y, z) => front ? idx.push(o + x, o + y, o + z) : idx.push(o + x, o + z, o + y), inI = i => (n + 1) + 3 + (n - i);
     for (let i = 0; i < n; i++) { tri(i, i + 1, inI(i + 1)); tri(i, inI(i + 1), inI(i)); }
@@ -1843,7 +1845,7 @@ function shell120(g, w, d, legH, armTop, M, St, arms) {
   const seg = [0]; for (let i = 1; i <= n; i++) seg.push(seg[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
   zig(u => { const sAt = u * seg[n]; let i = 1; while (i < n && seg[i] < sAt) i++; const f = (sAt - seg[i - 1]) / (seg[i] - seg[i - 1] || 1), x = P[i - 1][0] + (P[i][0] - P[i - 1][0]) * f, y = P[i - 1][1] + (P[i][1] - P[i - 1][1]) * f, tx = P[i][0] - P[i - 1][0], ty = P[i][1] - P[i - 1][1], l = Math.hypot(tx, ty) || 1;
     return [new V3(x, y, zF(y) + 0.06), new V3(ty / l, -tx / l, 0)]; }, seg[n]);
-  for (const i of arms === 'both' ? [0, n] : [n]) { const z1 = zF(armTop) - 1.5; zig(u => [new V3(P[i][0], armTop + 0.04, z1 + (zb + 2 - z1) * u), new V3(1, 0, 0)], z1 - zb - 2); }
+  for (const i of arms === 'both' ? [0, n] : [n]) { const z1 = zF(armTop) - 1.5, z0 = zB(armTop) + 2; zig(u => [new V3(P[i][0], armTop + 0.04, z1 + (z0 - z1) * u), new V3(1, 0, 0)], z1 - zb - 2); }
   return { xc, t, edge: xc + 9, top: legH + t };
 }
 function legs120(g, pts, legH, M) {                                         // 亮面鑄造金屬腳：外側是直的斜邊，往下收細；頂端往沙發內側彎出一片托座接底框
@@ -1891,12 +1893,12 @@ function build120Sofa(it) { // 120 型：合成皮 U 形外殼（底框＋薄扶
   legs120(g, pts, legH, M);
   return g;
 }
-function build120Ottoman(it) { // 120 型腳椅：同一款外殼，只有一側有扶手（預設在右，選左時鏡射）
+function build120Ottoman(it) { // 120 型腳椅：同一款外殼，只有一側有扶手（預設在右，選左時鏡射）；沒扶手那側底部也是圓弧轉角
   const g = new THREE.Group(), { w, d, h } = it;
   const F = fabMat(it), Lt = surfMat('leather', it.color2), M = mat(it.color3 || '#55524f', 0.16, 0.95);
   const St = mat('#' + new THREE.Color(it.color2).lerp(new THREE.Color('#d8c8ad'), 0.55).getHexString(), 0.8);
   const legH = Math.min(15, h * 0.26), seatTop = Math.min(45, h * 0.78), sh = shell120(g, w, d, legH, h, Lt, St, 'right');
-  const x0 = -w / 2 + 0.6, x1 = sh.edge, ct = seatTop - sh.top + 1.5;
+  const x0 = -w / 2 + sh.t + 0.4, x1 = sh.edge, ct = seatTop - sh.top + 1.5;
   cushion120(g, x1 - x0, ct, d - 1.5, (x0 + x1) / 2, sh.top - 1.5, 0, F);
   const lz = d / 2 - 10, pts = [];
   for (const sz of [-1, 1]) pts.push([-w / 2 + 8, sz * lz, -1, sz], [sh.xc - 2, sz * lz, 1, sz]);
