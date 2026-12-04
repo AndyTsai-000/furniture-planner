@@ -340,6 +340,26 @@ body.present #rpanel{display:none}
 body.present.presset main{grid-template-columns:minmax(0,1fr) 300px}
 body.present.presset #rpanel{display:block}
 
+#vtools{position:absolute;right:12px;top:12px;z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#vtools button{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,253,249,.96);color:inherit;font:inherit;font-size:13px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08);white-space:nowrap}
+#vtools button:hover{border-color:var(--accent);color:var(--accent)}
+#vtools button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#vtools .cnt{background:var(--danger);color:#fff;border-radius:99px;font-size:11px;line-height:18px;min-width:18px;padding:0 5px;text-align:center;font-weight:700}
+#vtools .cnt.ok{background:#3c9a5f}
+#vtools .cnt:empty{display:none}
+.dimlbl.aisle{background:var(--danger)}
+.dimlbl.aisle.mid{background:#d9822b}
+#walkBar{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:6;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 14px;box-shadow:0 6px 20px rgba(0,0,0,.14);font-size:13px;max-width:calc(100% - 32px)}
+#walkBar .wtip{color:var(--muted);font-size:12px}
+#walkBar .stylechips{margin:0}
+#walkPad{position:absolute;left:18px;bottom:18px;width:128px;height:128px;border-radius:50%;background:rgba(255,253,249,.6);border:1px solid rgba(0,0,0,.14);z-index:6;touch-action:none;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+#walkPad i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:var(--accent);opacity:.88;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none}
+#walkMap{position:absolute;right:12px;bottom:12px;width:190px;height:150px;background:rgba(255,253,249,.92);border:1px solid var(--line);border-radius:10px;z-index:6;padding:6px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.1)}
+#walkMap svg{width:100%;height:100%;display:block}
+body.walking .hint,body.walking #tbar,body.walking #sideTog{display:none}
+.ownonly{display:flex;align-items:center;gap:6px;font-size:13px;margin:-2px 0 10px;cursor:pointer;user-select:none}
+.ownonly input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+@media (max-width:900px){#vtools{top:8px;right:8px}#vtools button{min-height:40px;padding:0 10px}#walkMap{width:128px;height:104px;bottom:18px;right:8px}#walkBar{top:8px;padding:6px 8px;gap:6px}#walkBar .wtip{flex-basis:100%;text-align:center;order:9}}
 @media (max-width:900px){
   main{grid-template-columns:minmax(0,1fr)}
   #menuBtn{display:inline-block}
@@ -375,7 +395,7 @@ body.present.presset #rpanel{display:block}
   <button class="hbtn" id="undoBtn" title="復原 (Ctrl+Z)" disabled>↶<span class="hide-sm"> 復原</span></button>
   <button class="hbtn hide-sm" id="redoBtn" title="重做 (Ctrl+Y)" disabled>↷<span class="hide-sm"> 重做</span></button>
   <div class="seg"><button id="v3d" class="on">3D</button><button id="vtop">平面</button></div>
-  <select class="hsel" id="viewSel" title="切換視角（空間合併畫面也可用）"><option value="">視角 ▾</option><option value="reset">重設視角</option><option value="top">俯視圖</option><option value="front">正面</option><option value="back">背面</option><option value="left">左側</option><option value="right">右側</option><option value="fl">左前 45°</option><option value="fr">右前 45°</option><option value="eye">室內人眼</option></select>
+  <select class="hsel" id="viewSel" title="切換視角（空間合併畫面也可用）"><option value="">視角 ▾</option><option value="reset">重設視角</option><option value="top">俯視圖</option><option value="front">正面</option><option value="back">背面</option><option value="left">左側</option><option value="right">右側</option><option value="fl">左前 45°</option><option value="fr">右前 45°</option><option value="eye">室內人眼</option><option value="walk">走進去看（人眼漫遊）</option></select>
   <button class="hbtn xray" id="insideBtn" title="隱藏系統櫃門片，看得到櫃內層板、抽屜等配件">◫<span class="hide-sm"> 透視櫃體</span></button>
   <span class="sep hide-sm"></span>
   <button class="hbtn" id="listBtn">清單</button>
@@ -442,6 +462,7 @@ body.present.presset #rpanel{display:block}
     <div class="sec" data-pane="furn">
       <h3>家具庫 <span class="muted" style="font-weight:400;letter-spacing:0">點選或拖曳到空間</span></h3>
       <input class="num libsearch" id="libSearch" type="search" placeholder="搜尋家具，例如：沙發、餐椅、衣櫃" aria-label="搜尋家具">
+      <label class="ownonly"><input type="checkbox" id="ownOnly"> 只看自家商品</label>
       <div class="tabs" id="tabs"></div>
       <div class="subtabs" id="subtabs"></div>
       <div class="lib" id="lib"></div>
@@ -471,11 +492,15 @@ body.present.presset #rpanel{display:block}
     <div id="rframe" hidden></div>
     <div id="presBar" hidden><b id="presName"></b><div id="presTabs"></div><button class="btn sm" id="presShot">存成圖片</button><button class="btn sm" id="presAll">每個空間各輸出一張</button><button class="btn sm" id="presSet">渲染設定</button><button class="btn sm primary" id="presExit">✕ 返回空間合併</button></div>
     <div id="mergeBar" hidden><span><b>空間合併</b>　拖曳空間排列位置，靠近時會自動貼齊、共用一道牆；點選空間可旋轉、點牆可刪除，雙擊進入編輯</span><span id="mergeRot" hidden style="display:inline-flex;gap:6px;align-items:center">｜<b id="mergeName"></b><button class="btn sm" data-mrot="-90" title="逆時針轉 90°">↺ 90°</button><button class="btn sm" data-mrot="90" title="順時針轉 90°（快捷鍵 R）">↻ 90°</button><button class="btn sm danger" id="mergeDelWall" hidden>刪除這道牆</button><button class="btn sm" id="mergeRestore" hidden>還原牆壁</button></span><button class="btn primary sm" id="mergeDone" style="white-space:nowrap">回到編輯介面</button></div>
-    <div id="shotBar" hidden><span>拖曳畫面調整角度（右鍵旋轉、左鍵平移、滾輪縮放），調好再按「拍下」</span><button class="btn primary sm" id="shotTake">拍下這個畫面</button><button class="btn sm" id="shotCancel">取消</button></div>
+    <div id="shotBar" hidden><span>拖曳畫面調整角度（右鍵旋轉、左鍵平移、滾輪縮放），調好再按「拍下」</span><button class="btn primary sm" id="shotTake">拍下這個畫面</button><button class="btn sm" id="shotOv" title="用這個角度的 3D 圖，加上平面圖和家具清單，排成一張圖">存成總覽圖（3D＋平面＋清單）</button><button class="btn sm" id="shotCancel">取消</button></div>
     <div id="glLost" hidden style="position:absolute;inset:0;z-index:7;display:grid;place-items:center;background:var(--bg);padding:24px;text-align:center;line-height:1.7"><div><b>3D 畫面暫時無法顯示</b><br><span class="muted">顯示卡記憶體不足。你的配置都還在，請先按「存檔」，再重新整理頁面。<br>渲染 4K 圖片或 1080p 動畫比較吃記憶體，可以改用較小的尺寸。</span></div></div>
     <div id="rbusy" hidden><div><b id="rbusyT">渲染中…</b><div class="rbar"><i id="rbusyBar"></i></div><button class="btn sm" id="rbusyStop">取消</button></div></div>
     <div class="hint" id="hint"></div>
     <div id="tbar" hidden><button type="button" id="tbMove">移動</button><button type="button" id="tbRot">旋轉</button><button type="button" id="tbEdit">修改</button><span class="tmsg" id="tbMsg" hidden></span></div>
+    <div id="vtools"><button type="button" id="aisleBtn" title="檢查走道：家具和家具、家具和牆之間不到 60 公分的地方會標出來（橘色偏窄、紅色不到 45 公分）">⚠ 走道檢查<span class="cnt" id="aisleCnt"></span></button><button type="button" id="walkBtn" title="用人眼高度在空間裡走動看看">🚶 走進去看</button></div>
+    <div id="walkBar" hidden><b>走進去看</b><span class="wtip" id="walkTip"></span><div class="stylechips" id="walkEye"><button type="button" class="chip on" data-eye="stand">站著看</button><button type="button" class="chip" data-eye="sit">坐著看</button></div><button type="button" class="btn sm" id="walkShot">拍下這個畫面</button><button type="button" class="btn sm primary" id="walkExit">✕ 結束</button></div>
+    <div id="walkPad" hidden><i></i></div>
+    <div id="walkMap" hidden title="點小地圖，直接移到那個位置"></div>
   </div>
   <aside id="panel"><div class="sec" id="panelBody"></div></aside>
   <aside id="rpanel" hidden><div class="sec">
@@ -682,7 +707,7 @@ body.present.presset #rpanel{display:block}
     <h2>家具清單</h2>
     <div class="muted" id="listSub"></div>
     <div style="margin-top:12px;overflow:auto" id="listTable"></div>
-    <div class="mfoot"><div class="btnrow"><button class="btn dl" id="csvDl">下載 Excel (.csv)</button><button class="btn" id="csvBtn">複製清單</button></div><button class="btn primary" id="closeList">關閉</button></div>
+    <div class="mfoot"><div class="btnrow"><button class="btn dl" id="csvDl">下載 Excel (.csv)</button><button class="btn" id="csvBtn">複製清單</button><button class="btn" id="ovBtn" title="目前空間的 3D 圖＋平面圖＋家具清單排成一張圖，方便傳 LINE">目前空間總覽圖</button></div><button class="btn primary" id="closeList">關閉</button></div>
   </div>
 </div>
 
@@ -5821,6 +5846,10 @@ function relOf(c, o) {
   return { fx0: (lx - o.w / 2 - ix) / iw, fx1: (lx + o.w / 2 - ix) / iw, fcx: (lx - ix) / iw, fy: (o.elev - iy) / ih, fh: o.h / ih, back: lz - o.d / 2 + c.d / 2, dd: o.d - c.d };
 }
 function syncRel() {                                                   // 每次確定操作後記下配件的相對位置
+  for (const r of state.items) if (r.pairOf != null) {                   // 一鍵搭配的椅子、床頭櫃：記下和主件的相對位置
+    const c = getItem(r.pairOf); if (!c || c === r) { delete r.pairOf; delete r.pairRel; continue; }
+    const { lx, lz } = cabLocal(c, r); r.pairRel = { lx: Math.round(lx * 10) / 10, lz: Math.round(lz * 10) / 10, dr: r.rot - c.rot };
+  }
   for (const r of state.items) if (r.rideOn != null) {
     const c = getItem(r.rideOn); if (!c) { delete r.rideOn; continue; }
     const { lx, lz } = cabLocal(c, r); r.rideRel = { lx, lz, dr: r.rot - c.rot };
@@ -5840,6 +5869,7 @@ function moveRiders(c) {                                              // 衣櫃�
     r.x = Math.round((c.x + R.lx * Math.cos(a) - R.lz * Math.sin(a)) * 10) / 10; r.z = Math.round((c.z + R.lx * Math.sin(a) + R.lz * Math.cos(a)) * 10) / 10;
     buildItem(r); refitMembers(r);
   }
+  movePaired(c);
 }
 function followCab(c) { refitMembers(c); moveRiders(c); }
 function refitMembers(c) {
@@ -6239,6 +6269,11 @@ const TYPES = {
 const SETS = {
   set123: { name: '1+2+3 沙發組', cat: '客廳', size: '三人＋雙人＋單人', types: ['sofa', 'sofa2', 'armchair'] },
   ashSet: { name: 'Ash陶板大小茶几', cat: '自家商品', size: '大 Ø90×36＋小 Ø52×52', types: ['ownAshBig', 'ownAshSmall'] },
+  // 系列組合：items 是 [款式, x, z, 旋轉]（以組合中心為原點，+z 是正面）；wall：沒指定位置時靠後牆置中。第一件是主件，其他件會跟著主件移動
+  yuanBed:  { name: '元圓床組', cat: '自家商品', size: '床台＋床頭櫃×2', wall: true, items: [['ownYuanBed', 0, 0, 0], ['ownYuanNS', -108, -84, 0], ['ownYuanNS', 108, -84, 0]] },
+  yuanRoom: { name: '元圓臥室組', cat: '自家商品', size: '床台＋床頭櫃×2＋化妝台', wall: true, items: [['ownYuanBed', 0, 0, 0], ['ownYuanNS', -108, -84, 0], ['ownYuanNS', 108, -84, 0], ['ownYuanVanity', 220, -79.5, 0]] },
+  danishDine: { name: '丹麥餐桌＋長凳', cat: '自家商品', size: '餐桌＋長凳×2', items: [['ownDanish', 0, 0, 0], ['ownDanishBench', 0, 52, 0], ['ownDanishBench', 0, -52, 0]] },
+  set120:   { name: '120型沙發＋腳椅', cat: '自家商品', size: '沙發＋腳椅', wall: true, items: [['own120', 0, 0, 0], ['own120Ott', 0, 125, 0]] },
 };
 // 材質選項（附加在各家具的款式選項之後）
 const BODYMAT_OPT = { key: 'bodymat', label: '櫃體材質', list: [opt('wood', '木頭'), opt('lacquer', '烤漆'), opt('glass', '玻璃')] };
@@ -6972,6 +7007,7 @@ function updateOverlay() {
     if (bad && !(sel && sel.k === 'item' && sel.id === it.id)) itemFrame(it, DANGER, false);
     if (view === 'top') { const b = itemBox(it), c = b.getCenter(new V3()); label(it.name, 'namelbl' + (bad ? ' bad' : ''), c.x, b.max.y + 1, c.z, overlay); }
   }
+  syncAisleBtn(AISLE.on && !MG.on ? drawAisles() : 0);
   if (!sel && selWall) {
     const w = walls.find(x => x.key === selWall);
     if (!w || w.removed) selWall = null; else helper(new THREE.Box3().setFromObject(w.m).expandByScalar(0.8), ACCENT, true);
@@ -7040,6 +7076,487 @@ function updateOverlay() {
   }
 }
 
+/* ================= 走道檢查 ================= */
+// 家具和家具、家具和牆之間 30～60 cm 的縫：橘色偏窄（45～60）、紅色太窄（30～45）。
+// 不算：30 cm 以下（故意貼近擺的）、矮家具（茶几、長凳、地毯）、吊掛的東西、兩件都是小件（椅凳、邊几）、椅子面向桌子那一側、大件家具背面靠牆留的縫（椅凳反過來只看椅背後面）
+const AISLE = { on: false, ok: 60, bad: 45, min: 30 };
+try { AISLE.on = localStorage.getItem('fp-aisle') === '1'; } catch (e) { }
+const VT = $('#vtools');
+function sideOf(it, dx, dz) {                                            // 方向 (dx, dz) 在這件家具的哪一側：f 前、b 後、l 左、r 右
+  const th = -it.rot * deg, c = Math.cos(th), s = Math.sin(th), lx = dx * c - dz * s, lz = dx * s + dz * c;
+  return Math.abs(lx) > Math.abs(lz) ? (lx > 0 ? 'r' : 'l') : (lz > 0 ? 'f' : 'b');
+}
+function aisleIssues() {
+  const W = state.room.w / 2, D = state.room.d / 2, ents = [], out = [];
+  for (const e of allBoxes()) {
+    if (e.ceil || e.box.min.y > 40 || e.box.max.y < 50) continue;
+    let it = null, small = false;
+    if (e.k === 'item') { it = getItem(e.id); const T = it && TYPES[it.type]; if (!T || T.person || T.acc || T.cat === '窗簾') continue; small = Math.max(it.w, it.d) < 80; }
+    else { const st = getStruct(e.id); if (!st || st.kind === 'beam') continue; }
+    ents.push({ e, it, small, rects: footRects(e) });
+  }
+  const far = (a, b) => a.box.min.x - b.box.max.x > AISLE.ok || b.box.min.x - a.box.max.x > AISLE.ok || a.box.min.z - b.box.max.z > AISLE.ok || b.box.min.z - a.box.max.z > AISLE.ok;
+  for (let i = 0; i < ents.length; i++) for (let j = i + 1; j < ents.length; j++) {
+    const A = ents[i], B = ents[j];
+    if (!A.it && !B.it || A.small && B.small || far(A.e, B.e)) continue;
+    const rs = itemsGap(A.rects, B.rects), r = rs && rs.find(x => x.main);
+    if (!r || r.d < AISLE.min || r.d >= AISLE.ok - 0.5) continue;
+    const dx = r.b[0] - r.a[0], dz = r.b[1] - r.a[1];
+    if (A.small && sideOf(A.it, dx, dz) === 'f' || B.small && sideOf(B.it, -dx, -dz) === 'f') continue;
+    out.push({ a: r.a, b: r.b, d: r.d });
+  }
+  const gone = new Set(state.noWalls || []);
+  for (const A of ents) {
+    if (!A.it) continue;
+    const pts = A.rects.flat();
+    for (const [k, dist, foot] of [['back', p => p[1] + D, p => [p[0], -D]], ['front', p => D - p[1], p => [p[0], D]], ['left', p => p[0] + W, p => [-W, p[1]]], ['right', p => W - p[0], p => [W, p[1]]]]) {
+      if (gone.has(k)) continue;
+      const d = Math.min(...pts.map(dist)); if (d < AISLE.min || d >= AISLE.ok - 0.5) continue;
+      const near = pts.filter(q => dist(q) < d + 1), a = [near.reduce((t, q) => t + q[0], 0) / near.length, near.reduce((t, q) => t + q[1], 0) / near.length], b = foot(a);
+      const sd = sideOf(A.it, b[0] - a[0], b[1] - a[1]);
+      if (A.small ? sd !== 'b' : sd === 'b') continue;                     // 大件：背面靠牆留的縫不算；椅凳：只看椅背後面（要留拉椅子、走過去的空間）
+      out.push({ a, b, d });
+    }
+  }
+  return out;
+}
+function drawAisles() {
+  const list = aisleIssues(), y = 2.2, red = [], org = [];
+  for (const r of list) {
+    const bad = r.d < AISLE.bad;
+    (bad ? red : org).push(new V3(r.a[0], y, r.a[1]), new V3(r.b[0], y, r.b[1]));
+    label(`${Math.round(r.d)} ${bad ? '太窄' : '偏窄'}`, 'dimlbl aisle' + (bad ? '' : ' mid'), (r.a[0] + r.b[0]) / 2, y, (r.a[1] + r.b[1]) / 2, overlay);
+  }
+  if (red.length) line(red, DANGER);
+  if (org.length) line(org, 0xd9822b);
+  return list.length;
+}
+function syncAisleBtn(n) {
+  const b = $('#aisleBtn'), c = $('#aisleCnt'); if (!b) return;
+  b.classList.toggle('on', AISLE.on);
+  c.textContent = AISLE.on ? (n ? String(n) : '✓') : ''; c.classList.toggle('ok', AISLE.on && !n);
+  b.title = AISLE.on ? (n ? `有 ${n} 處走道不到 60 公分（橘色偏窄、紅色不到 45 公分）。再按一次關閉` : '走道都在 60 公分以上 ✓。再按一次關閉') : '檢查走道：家具和家具、家具和牆之間不到 60 公分的地方會標出來（橘色偏窄、紅色不到 45 公分）';
+}
+$('#aisleBtn').onclick = () => { AISLE.on = !AISLE.on; try { localStorage.setItem('fp-aisle', AISLE.on ? '1' : ''); } catch (e) { } updateOverlay(); };
+
+/* ================= 走進去看（人眼高度在空間裡走動） ================= */
+const WK = { on: false, yaw: 0, pitch: 0, eye: 'stand', keys: new Set(), dest: null, pad: null, look: null, save: null, t: 0, obsT: 0, obs: [] };
+const WALK_KEYS = new Set(['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift']);
+const walkEyeY = () => { const h = state.room.h; return WK.eye === 'sit' ? Math.min(112, h - 30) : Math.min(155, h - 25); };
+function walkObstacles() {                                               // 走路會撞到的：站在地上、高過 25 cm 的家具，柱子、牆、隔間
+  const out = [];
+  for (const e of allBoxes()) {
+    if (e.ceil || e.box.min.y > 100 || e.box.max.y < 25) continue;
+    if (e.k === 'item') { const it = getItem(e.id), T = it && TYPES[it.type]; if (!T || T.person || T.acc) continue; }
+    else { const st = getStruct(e.id); if (!st || st.kind === 'beam') continue; }
+    out.push(...footRects(e));
+  }
+  return out;
+}
+function ptRectDist(x, z, P) {                                           // 點到地面外框（四邊形）的距離；在裡面是 0
+  let inside = true, sg = 0, best = Infinity;
+  for (let i = 0; i < 4; i++) {
+    const a = P[i], b = P[(i + 1) % 4], ex = b[0] - a[0], ez = b[1] - a[1], cr = ex * (z - a[1]) - ez * (x - a[0]);
+    if (Math.abs(cr) > 1e-9) { if (sg && Math.sign(cr) !== sg) inside = false; sg = sg || Math.sign(cr); }
+    const t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez || 1), 0, 1);
+    best = Math.min(best, Math.hypot(x - a[0] - ex * t, z - a[1] - ez * t));
+  }
+  return inside ? 0 : best;
+}
+function walkFree(x, z, r = 20) {
+  const W = state.room.w / 2 - r, D = state.room.d / 2 - r;
+  if (x < -W || x > W || z < -D || z > D) return false;
+  for (const P of WK.obs) if (ptRectDist(x, z, P) < r) return false;
+  return true;
+}
+function walkStart() {                                                   // 起點：靠前牆中間、旁邊沒有家具的地方
+  const W = state.room.w / 2, D = state.room.d / 2, st = Math.max(10, Math.max(W, D) / 40);
+  let best = null, bd = Infinity;
+  for (let x = -W + 30; x <= W - 30; x += st) for (let z = -D + 30; z <= D - 30; z += st) {
+    const d = Math.hypot(x, z - (D - 45)); if (d >= bd || !walkFree(x, z, 30)) continue; best = [x, z]; bd = d;
+  }
+  return best || [0, Math.max(0, D - 45)];
+}
+function walkMap() {                                                     // 右下角小地圖＋自己的位置
+  const R = state.room, z = Math.max(R.w, R.d) / 30;
+  $('#walkMap').innerHTML = planSVG({ room: R, items: state.items.filter(i => TYPES[i.type] && !TYPES[i.type].person), structs: state.structs, finish: fin() })
+    .replace('</svg>', `<g id="wkMe"><path d="M0 ${-z * 2.8}L${z * 1.25} ${-z * 0.5}L${-z * 1.25} ${-z * 0.5}Z" fill="#2f6fd0" opacity=".75"/><circle r="${z}" fill="#2f6fd0" stroke="#fff" stroke-width="${z * 0.35}"/></g></svg>`);
+}
+function enterWalk() {
+  if (WK.on) return;
+  if (MG.on) { flash($('#walkBtn'), '請先回到編輯介面'); return; }
+  if (RM.on) exitRender();
+  if (RM.shot) setShotMode(false);
+  if (view !== '3d') setView('3d');
+  select(null);
+  WK.save = { p: persp.position.clone(), t: controls.target.clone(), fov: persp.fov };
+  WK.obs = walkObstacles(); WK.obsT = performance.now();
+  const [x, z] = walkStart();
+  WK.yaw = Math.hypot(x, z) > 60 ? Math.atan2(x, z) : 0; WK.pitch = -0.06; WK.eye = 'stand';
+  persp.position.set(x, walkEyeY(), z); persp.fov = persp.aspect < 1 ? 78 : 62; persp.updateProjectionMatrix();     // 直式手機畫面窄，視角開大一點
+  persp.rotation.set(WK.pitch, WK.yaw, 0, 'YXZ');
+  WK.on = true; WK.t = performance.now(); WK.keys.clear(); WK.dest = WK.pad = WK.look = null;
+  controls.enabled = false;
+  document.body.classList.add('walking'); overlay.visible = false; $('#labels').hidden = true;
+  $('#walkBar').hidden = false; $('#walkPad').hidden = !touchUI; $('#walkMap').hidden = false;
+  $('#walkTip').textContent = touchUI ? '左下圓盤走路・拖曳畫面轉頭・點地板走過去' : 'W A S D／方向鍵走路・拖曳畫面轉頭・點地板走過去・Shift 走快一點・Esc 結束';
+  document.querySelectorAll('#walkEye .chip').forEach(c => c.classList.toggle('on', c.dataset.eye === WK.eye));
+  walkMap();
+}
+function exitWalk() {
+  if (!WK.on) return;
+  WK.on = false; WK.keys.clear(); WK.dest = WK.pad = WK.look = null;
+  document.body.classList.remove('walking');
+  $('#walkBar').hidden = true; $('#walkPad').hidden = true; $('#walkMap').hidden = true;
+  const k = $('#walkPad i'); if (k) k.style.transform = '';
+  persp.fov = WK.save.fov; persp.updateProjectionMatrix(); persp.rotation.order = 'XYZ';
+  persp.position.copy(WK.save.p); controls.target.copy(WK.save.t);
+  controls.enabled = view === '3d'; controls.update();
+  overlay.visible = !MG.on; $('#labels').hidden = false;
+  updateOverlay();
+}
+function walkTick(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - WK.t) / 1000)); WK.t = now;
+  if (now - WK.obsT > 1000) { WK.obs = walkObstacles(); WK.obsT = now; }
+  const k = WK.keys, P = persp.position, sp = (k.has('shift') ? 280 : 140) * dt, tr = 1.7 * dt;
+  let f = 0, s = 0, turn = 0;
+  if (k.has('w') || k.has('arrowup')) f++; if (k.has('s') || k.has('arrowdown')) f--;
+  if (k.has('d')) s++; if (k.has('a')) s--;
+  if (k.has('arrowleft') || k.has('q')) turn++; if (k.has('arrowright') || k.has('e')) turn--;
+  if (WK.pad) { f -= WK.pad.y; turn -= WK.pad.x * 0.9; }
+  WK.yaw += turn * tr;
+  const fx = -Math.sin(WK.yaw), fz = -Math.cos(WK.yaw), rx = Math.cos(WK.yaw), rz = -Math.sin(WK.yaw);
+  let mx = 0, mz = 0;
+  if (f || s) { WK.dest = null; const L = Math.max(1, Math.hypot(f, s)); mx = (fx * f + rx * s) / L * sp; mz = (fz * f + rz * s) / L * sp; }
+  else if (WK.dest) {
+    const dx = WK.dest.x - P.x, dz = WK.dest.z - P.z, d = Math.hypot(dx, dz);
+    if (d < 2) WK.dest = null;
+    else {
+      const st = Math.min(d, sp * 1.3); mx = dx / d * st; mz = dz / d * st;
+      if (WK.dest.turn) { const want = Math.atan2(-dx, -dz), df = Math.atan2(Math.sin(want - WK.yaw), Math.cos(want - WK.yaw)); WK.yaw += clamp(df, -tr * 1.4, tr * 1.4); }
+    }
+  }
+  if (mx || mz) {
+    const stuck = !walkFree(P.x, P.z);                                     // 起點就卡在家具裡：先讓人走出來
+    if (stuck || walkFree(P.x + mx, P.z + mz)) { P.x += mx; P.z += mz; }
+    else if (Math.abs(mx) > 0.01 && walkFree(P.x + mx, P.z)) P.x += mx;   // 斜斜碰到東西：沿著邊滑過去
+    else if (Math.abs(mz) > 0.01 && walkFree(P.x, P.z + mz)) P.z += mz;
+    else WK.dest = null;
+  }
+  const W = state.room.w / 2 - 10, D = state.room.d / 2 - 10;
+  P.x = clamp(P.x, -W, W); P.z = clamp(P.z, -D, D);
+  P.y += (walkEyeY() - P.y) * Math.min(1, dt * 8);
+  persp.rotation.set(WK.pitch, WK.yaw, 0, 'YXZ');
+  const me = $('#wkMe'); if (me) me.setAttribute('transform', `translate(${P.x.toFixed(1)} ${P.z.toFixed(1)}) rotate(${(-WK.yaw / deg).toFixed(1)})`);
+}
+// 拖曳畫面轉頭、點地板走過去（走動中不會選到或拖到家具）
+vp.addEventListener('pointerdown', e => {
+  if (!WK.on || e.target !== renderer.domElement) return;
+  e.stopPropagation(); e.preventDefault();
+  if (WK.look) return;
+  WK.look = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false };
+}, true);
+addEventListener('pointermove', e => {
+  const L = WK.look; if (!WK.on || !L || e.pointerId !== L.id) return;
+  if (!L.moved) { if (Math.hypot(e.clientX - L.x0, e.clientY - L.y0) < (e.pointerType === 'touch' ? 10 : 4)) return; L.moved = true; L.x = e.clientX; L.y = e.clientY; return; }
+  const dx = e.clientX - L.x, dy = e.clientY - L.y; L.x = e.clientX; L.y = e.clientY;
+  WK.yaw += dx * 0.0045; WK.pitch = clamp(WK.pitch + dy * 0.0045, -1.2, 1.2);
+});
+addEventListener('pointerup', e => {
+  const L = WK.look; if (!L || e.pointerId !== L.id) return;
+  WK.look = null;
+  if (!WK.on || L.moved) return;
+  setRay(e); const f = floorHit(); if (!f) return;
+  const W = state.room.w / 2 - 25, D = state.room.d / 2 - 25;
+  WK.dest = { x: clamp(f.x, -W, W), z: clamp(f.z, -D, D), turn: true };
+});
+addEventListener('pointercancel', e => { if (WK.look && e.pointerId === WK.look.id) WK.look = null; });
+vp.addEventListener('wheel', e => {                                      // 滾輪：往前、往後走
+  if (!WK.on || e.target !== renderer.domElement) return;
+  e.preventDefault(); e.stopPropagation();
+  const b = WK.dest && !WK.dest.turn ? WK.dest : persp.position, st = e.deltaY < 0 ? 50 : -50;
+  WK.dest = { x: b.x - Math.sin(WK.yaw) * st, z: b.z - Math.cos(WK.yaw) * st, turn: false };
+}, { capture: true, passive: false });
+addEventListener('keydown', e => {
+  if (!WK.on) return;
+  if (e.target.closest && e.target.closest('input,select,textarea')) return;
+  if (document.querySelector('.modal:not([hidden])')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'escape') { e.preventDefault(); e.stopImmediatePropagation(); exitWalk(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (WALK_KEYS.has(k)) { WK.keys.add(k); e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+addEventListener('keyup', e => { WK.keys.delete(e.key.toLowerCase()); if (e.key === 'Shift') WK.keys.delete('shift'); }, true);
+addEventListener('blur', () => WK.keys.clear());
+document.addEventListener('pointerdown', e => { if (WK.on && !e.target.closest('#viewport, .modal')) exitWalk(); }, true);   // 走動中點了上方工具列、左右側欄：先結束走動
+{ // 手機：左下圓盤走路（往上推往前走、左右推轉向）
+  const pad = $('#walkPad'), knob = pad.querySelector('i'); let pid = null;
+  const set = e => {
+    const r = pad.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const L = Math.hypot(x, y);
+    if (L > 1) { x /= L; y /= L; }
+    knob.style.transform = `translate(${x * R * 0.6}px, ${y * R * 0.6}px)`;
+    WK.pad = L < 0.15 ? { x: 0, y: 0 } : { x, y };
+  };
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); pid = e.pointerId; try { pad.setPointerCapture(pid); } catch (err) { } WK.dest = null; set(e); });
+  pad.addEventListener('pointermove', e => { if (e.pointerId === pid) set(e); });
+  const end = e => { if (e.pointerId !== pid) return; pid = null; WK.pad = null; knob.style.transform = ''; };
+  pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+}
+$('#walkMap').addEventListener('click', e => {
+  const svg = $('#walkMap svg'); if (!svg || !WK.on) return;
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+  if (walkFree(q.x, q.y)) { persp.position.x = q.x; persp.position.z = q.y; WK.dest = null; }
+  else { const W = state.room.w / 2 - 25, D = state.room.d / 2 - 25; WK.dest = { x: clamp(q.x, -W, W), z: clamp(q.y, -D, D), turn: true }; }
+});
+$('#walkBtn').onclick = enterWalk;
+$('#walkExit').onclick = exitWalk;
+$('#walkEye').onclick = e => { const c = e.target.closest('[data-eye]'); if (!c) return; WK.eye = c.dataset.eye; document.querySelectorAll('#walkEye .chip').forEach(b => b.classList.toggle('on', b === c)); };
+$('#walkShot').onclick = async () => {
+  const d = renderer.domElement; renderer.render(scene, camera);
+  const [png, jpg] = await Promise.all([new Promise(r => d.toBlob(r, 'image/png')), new Promise(r => d.toBlob(r, 'image/jpeg', 0.92))]);
+  shotData = { png, jpg, W: d.width, H: d.height, title: '走進去看' }; showShot('image');
+};
+
+/* ================= 一鍵搭配：餐桌配椅子、床台配床頭櫃 ================= */
+const PAIR = { type: {}, n: null, side: 'both' };
+const pairKind = o => { const sb = TYPE_SUB[o.type]; return sb === '餐桌' ? 'chair' : sb === '床台' || sb === '床' ? 'ns' : null; };
+const pairChoices = kind => Object.keys(TYPES).filter(k => TYPE_SUB[k] === (kind === 'chair' ? '餐椅' : '床頭櫃') && TYPES[k].build).sort((a, b) => (TYPES[b].own ? 1 : 0) - (TYPES[a].own ? 1 : 0));
+function pairType(o, kind) { const ls = pairChoices(kind), cur = PAIR.type[kind], had = (state.items.find(i => i.pairOf === o.id && ls.includes(i.type)) || {}).type; return ls.includes(cur) ? cur : had ? had : (TYPES[o.type].own ? ls.find(k => TYPES[k].own) : ls.find(k => !TYPES[k].own)) || ls[0]; }
+const isRoundTable = o => Math.abs(o.w - o.d) < 3 || /圓/.test(TYPES[o.type].name);
+function chairFit(o, ct) {                                               // 長桌一側最多幾張；圓桌一圈最多幾張
+  const C = TYPES[ct];
+  return isRoundTable(o) ? Math.max(2, Math.floor(Math.PI * (o.w + 20) / (C.w + 10))) : Math.max(1, Math.floor((o.w - 6) / (C.w + 10)));
+}
+function pairNs(o, ct) { const m = chairFit(o, ct); return [2, 4, 6, 8, 10].filter(v => v <= (isRoundTable(o) ? m : 2 * m + 2)); }
+function pairN(o, ct) { const ls = pairNs(o, ct), m = chairFit(o, ct), def = isRoundTable(o) ? Math.min(4, m) : Math.min(6, 2 * m); return ls.includes(PAIR.n) ? PAIR.n : ls.includes(def) ? def : ls[ls.length - 1] || 2; }
+function pairHTML(o) {
+  const kind = pairKind(o); if (!kind) return '';
+  const ls = pairChoices(kind), cur = pairType(o, kind), has = state.items.some(i => i.pairOf === o.id), what = kind === 'chair' ? '椅子' : '床頭櫃';
+  const chip = (act, id, name, on) => `<button class="chip${on ? ' on' : ''}" data-act="${act}" data-id="${id}">${esc(name)}</button>`;
+  let body = `<div class="muted" style="font-size:12px;margin-bottom:6px;line-height:1.5">${kind === 'chair' ? '選好椅子和張數，自動排在餐桌四周。' : '選好床頭櫃，自動放在床頭旁邊。'}之後移動或旋轉${kind === 'chair' ? '餐桌' : '床台'}，${what}會跟著走。</div>
+    <h4>${what}款式</h4><div class="stylechips">${ls.map(k => chip('pairType', k, TYPES[k].name, k === cur)).join('')}</div>`;
+  if (kind === 'chair') { const n = pairN(o, cur); body += `<h4>張數</h4><div class="stylechips">${pairNs(o, cur).map(v => chip('pairN', v, v + ' 張', v === n)).join('')}</div>`; }
+  else body += `<h4>擺放</h4><div class="stylechips">${[['both', '兩側各一'], ['l', '只放左側'], ['r', '只放右側']].map(([v, t]) => chip('pairSide', v, t, v === PAIR.side)).join('')}</div>`;
+  body += `<button class="btn primary" data-act="pairAdd" style="width:100%;margin-top:10px">${has ? '換成這個搭配' : kind === 'chair' ? '排上椅子' : '放上床頭櫃'}</button>${has ? `<button class="link" data-act="pairDel" style="margin-top:8px">移除配好的${what}</button>` : ''}`;
+  return grp('pair', kind === 'chair' ? '一鍵配椅子' : '一鍵配床頭櫃', body);
+}
+function newItem(type, x, z, rot) {
+  const T = TYPES[type], it = { id: state.nextId++, type, name: T.name, w: T.w, d: T.d, h: T.h, color: T.color, color2: T.color2, rot: ((rot % 360) + 360) % 360, elev: T.elev || 0, x, z };
+  applyDefaults(it, T); state.items.push(it); buildItem(it); return it;
+}
+function placeLocal(o, it, lx, lz, lr) {                                 // 放在主件自己的座標上（跟著主件的方向）
+  it.rot = ((o.rot + lr) % 360 + 360) % 360; setCabLocal(o, it, lx, lz);
+  const g = objById.get(it.id); if (g) g.rotation.y = -it.rot * deg;
+}
+const entOf = it => ({ k: 'item', id: it.id, box: itemBox(it) });
+function removePaired(o) {
+  for (const i of state.items.filter(i => i.pairOf === o.id)) { const g = objById.get(i.id); if (g) { furnGroup.remove(g); disposeObj(g); objById.delete(i.id); } }
+  state.items = state.items.filter(i => i.pairOf !== o.id);
+}
+function placeChairs(o) {
+  const ct = pairType(o, 'chair'), C = TYPES[ct], tuck = Math.min(12, C.d * 0.22), n = pairN(o, ct), made = [];
+  const add = (lx, lz, lr) => { const it = newItem(ct, o.x, o.z, 0); it.pairOf = o.id; placeLocal(o, it, lx, lz, lr); made.push([it, lx, lz, lr]); };
+  if (isRoundTable(o)) {
+    const R = o.w / 2 + C.d / 2 - tuck;
+    for (let i = 0; i < n; i++) { const a = 2 * Math.PI * i / n; add(Math.sin(a) * R, Math.cos(a) * R, 180 - a / deg); }
+  } else {
+    const per = chairFit(o, ct), ends = n > 2 * per ? Math.min(2, n - 2 * per) : 0, long = n - ends, fr = Math.min(per, Math.ceil(long / 2)), bk = Math.min(per, long - fr);
+    const zz = o.d / 2 + C.d / 2 - tuck, xx = o.w / 2 + C.d / 2 - tuck;
+    for (let i = 0; i < fr; i++) add(-o.w / 2 + o.w * (i + 0.5) / fr, zz, 180);
+    for (let i = 0; i < bk; i++) add(-o.w / 2 + o.w * (i + 0.5) / bk, -zz, 0);
+    if (ends > 0) add(-xx, 0, 270);
+    if (ends > 1) add(xx, 0, 90);
+  }
+  const T0 = entOf(o);
+  for (const [it, lx, lz, lr] of made) {                                 // 椅子碰到桌腳、桌框：往外退一點
+    const ox = Math.sin(lr * deg), oz = -Math.cos(lr * deg);
+    for (let k = 1; k <= 10 && partsHit(entOf(it), T0); k++) placeLocal(o, it, lx + ox * 3 * k, lz + oz * 3 * k, lr);
+  }
+}
+function placeNightstands(o) {
+  const nt = pairType(o, 'ns'), N = TYPES[nt], B0 = entOf(o);
+  for (const sx of PAIR.side === 'l' ? [-1] : PAIR.side === 'r' ? [1] : [-1, 1]) {
+    const it = newItem(nt, o.x, o.z, 0); it.pairOf = o.id;
+    let lx = sx * (o.w / 2 + 4 + N.w / 2); const lz = -o.d / 2 + N.d / 2;
+    placeLocal(o, it, lx, lz, 0);
+    for (let k = 0; k < 10 && partsHit(entOf(it), B0); k++) placeLocal(o, it, lx += sx * 3, lz, 0);
+  }
+}
+function pairAct(a, arg) {
+  const o = sel && sel.k === 'item' ? getItem(sel.id) : null, kind = o && pairKind(o); if (!kind) return;
+  if (a === 'pairType') { PAIR.type[kind] = arg; renderPanel(); return; }
+  if (a === 'pairN') { PAIR.n = +arg; renderPanel(); return; }
+  if (a === 'pairSide') { PAIR.side = arg; renderPanel(); return; }
+  removePaired(o);
+  if (a === 'pairAdd') { if (kind === 'chair') placeChairs(o); else placeNightstands(o); for (const i of state.items) if (i.pairOf === o.id) fitItem(i); }
+  select('item', o.id); commit();
+}
+function movePaired(c) {                                                 // 主件移動、旋轉：配好的椅子、床頭櫃跟著走（保持原本的相對位置）
+  for (const r of state.items) {
+    if (r.pairOf !== c.id || !r.pairRel || r === c) continue;
+    const R = r.pairRel; r.rot = ((c.rot + R.dr) % 360 + 360) % 360; setCabLocal(c, r, R.lx, R.lz);
+    const g = objById.get(r.id); if (g) g.rotation.y = -r.rot * deg;
+  }
+}
+// 系列組合（家具庫的「元圓床組」等）：整組一起放，放不下就整組往空間裡移
+function addSeries(key, pos) {
+  const S = SETS[key], R = state.room;
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const [t, x, z, r] of S.items) { const T = TYPES[t], q = r % 180 ? 1 : 0, hw = (q ? T.d : T.w) / 2, hd = (q ? T.w : T.d) / 2; x0 = Math.min(x0, x - hw); x1 = Math.max(x1, x + hw); z0 = Math.min(z0, z - hd); z1 = Math.max(z1, z + hd); }
+  const fitAx = (c, a0, a1, half) => a1 - a0 > 2 * half ? -(a0 + a1) / 2 : clamp(c, -half - a0, half - a1);
+  const cx = fitAx(pos ? pos.x - (x0 + x1) / 2 : -(x0 + x1) / 2, x0, x1, R.w / 2);
+  const cz = fitAx(pos ? pos.z - (z0 + z1) / 2 : S.wall ? -R.d / 2 - z0 : -(z0 + z1) / 2, z0, z1, R.d / 2);
+  const made = S.items.map(([t, x, z, r]) => newItem(t, cx + x, cz + z, r));
+  for (const it of made) fitItem(it);
+  for (const it of made.slice(1)) it.pairOf = made[0].id;
+  select('item', made[0].id); commit();
+  if (innerWidth <= 900) $('#side').classList.remove('open');
+}
+
+/* ================= 總覽圖：3D 圖＋平面圖＋家具清單排成一張 ================= */
+const OV_FONT = '"Noto Sans TC","Microsoft JhengHei","PingFang TC","Heiti TC",sans-serif';
+const ovKey = i => [i.name, styleName(i), i.w, i.d, i.h, i.color, i.color2, i.color3 || ''].join('|');
+function ov3D(W, H) {                                                    // 用目前的 3D 視角拍一張（不含選取框、尺寸標示）
+  const was = view, pr = renderer.getPixelRatio();
+  if (was !== '3d') setView('3d');
+  overlay.visible = false;
+  for (const wl of walls) wl.m.visible = !(wl.sign * persp.position[wl.axis] > wl.c);
+  ceilGroup.visible = persp.position.y < state.room.h - 2;
+  try { syncTopMask(); ctxWalls(true); } catch (e) { }
+  for (const c of structGroup.children) if (c.userData.wall) { const wl = walls.find(x => x.key === c.userData.wall); c.visible = wl ? wl.m.visible : true; }
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); persp.aspect = W / H; persp.updateProjectionMatrix();
+  renderer.render(scene, persp);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(renderer.domElement, 0, 0, W, H);
+  renderer.setPixelRatio(pr); resize();
+  overlay.visible = true;
+  if (was !== '3d') setView(was);
+  return cv;
+}
+function ovRound(x, X, Y, W, H, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + W, Y, X + W, Y + H, r); x.arcTo(X + W, Y + H, X, Y + H, r); x.arcTo(X, Y + H, X, Y, r); x.arcTo(X, Y, X + W, Y, r); x.closePath(); }
+function ovFit(x, t, w) { if (x.measureText(t).width <= w) return t; while (t.length > 1 && x.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
+function ovPlan(x, X, Y, PW, PH, num) {                                  // 平面圖：牆、門窗、梁柱、家具（編號對應清單）
+  const R = state.room, T = WALL_T, s = Math.min((PW - 110) / (R.w + 2 * T), (PH - 110) / (R.d + 2 * T));
+  const ox = X + PW / 2 + 12, oy = Y + PH / 2 + 12, px = v => ox + v * s, py = v => oy + v * s, W = R.w / 2, D = R.d / 2;
+  const poly = (pts, fill, stroke, lw, dash) => { x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(px(a), py(b)) : x.moveTo(px(a), py(b))); x.closePath(); if (fill) { x.fillStyle = fill; x.fill(); } if (stroke) { x.setLineDash(dash || []); x.strokeStyle = stroke; x.lineWidth = lw || 1.5; x.stroke(); x.setLineDash([]); } };
+  const box = (cx, cz, w, d, rot, fill, stroke, lw, dash) => { const th = -(rot || 0) * deg, c = Math.cos(th), sn = Math.sin(th); poly([[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([a, b]) => [cx + a * c + b * sn, cz - a * sn + b * c]), fill, stroke, lw, dash); };
+  // 地板
+  x.globalAlpha = 0.28; box(0, 0, R.w, R.d, 0, (fin().floorColor) || '#e6d3b3'); x.globalAlpha = 1;
+  // 牆（拿掉的牆不畫）
+  const gone = new Set(state.noWalls || []), wc = '#3d3833';
+  if (!gone.has('back')) box(0, -D - T / 2, R.w + 2 * T, T, 0, wc);
+  if (!gone.has('front')) box(0, D + T / 2, R.w + 2 * T, T, 0, wc);
+  if (!gone.has('left')) box(-W - T / 2, 0, T, R.d + 2 * T, 0, wc);
+  if (!gone.has('right')) box(W + T / 2, 0, T, R.d + 2 * T, 0, wc);
+  // 門窗
+  for (const o of state.structs) {
+    if (!isOpening(o) || gone.has(o.wall)) continue;
+    const along = o.wall === 'back' || o.wall === 'front', c = -(along ? R.w : R.d) / 2 + o.off + o.w / 2;
+    const n = o.wall === 'back' ? -1 : o.wall === 'front' ? 1 : o.wall === 'left' ? -1 : 1, mid = (along ? D : W) * n + n * T / 2;
+    const cx = along ? c : mid, cz = along ? mid : c;
+    box(cx, cz, along ? o.w : T + 1, along ? T + 1 : o.w, 0, '#ffffff');
+    if (o.kind === 'window') { box(cx, cz, along ? o.w : T * 0.45, along ? T * 0.45 : o.w, 0, '#d7ebf5', '#5b97b8', 1.5); }
+    else {                                                               // 門：門片＋開門弧線（往室內開）
+      const e0 = along ? [c - o.w / 2, n * (along ? D : W)] : [n * W, c - o.w / 2], hinge = along ? [e0[0], n * D] : [n * W, e0[1]], L = o.w;
+      const inward = -n, a = hinge;
+      x.strokeStyle = '#8a6a4a'; x.lineWidth = 2;
+      x.beginPath();
+      if (along) { x.moveTo(px(a[0]), py(a[1])); x.lineTo(px(a[0]), py(a[1] + inward * L)); x.moveTo(px(a[0] + L), py(a[1])); x.arc(px(a[0]), py(a[1]), L * s, inward > 0 ? 0 : 0, inward > 0 ? Math.PI / 2 : -Math.PI / 2, inward < 0); }
+      else { x.moveTo(px(a[0]), py(a[1])); x.lineTo(px(a[0] + inward * L), py(a[1])); x.moveTo(px(a[0]), py(a[1] + L)); x.arc(px(a[0]), py(a[1]), L * s, Math.PI / 2, inward > 0 ? 0 : Math.PI, inward > 0); }
+      x.stroke();
+    }
+  }
+  // 柱、隔間、樑
+  for (const o of state.structs) {
+    if (o.kind === 'column') box(o.x, o.z, o.w, o.d, 0, '#6f675c');
+    else if (o.kind === 'partition') box(o.x, o.z, o.len, o.t, o.rot, o.mat === 'glass' ? '#9fc3d6' : '#6f675c');
+    else if (o.kind === 'beam') { if (o.axis === 'x') box(0, o.pos, R.w, o.w, 0, null, '#6f675c', 1.5, [8, 6]); else box(o.pos, 0, o.w, R.d, 0, null, '#6f675c', 1.5, [8, 6]); }
+  }
+  // 家具：地毯先畫、大的先畫，小的蓋在上面
+  const its = state.items.filter(i => TYPES[i.type] && !TYPES[i.type].person && !TYPES[i.type].acc && objById.get(i.id));
+  its.sort((a, b) => (TYPES[b.type].flat ? 1 : 0) - (TYPES[a.type].flat ? 1 : 0) || b.w * b.d - a.w * a.d);
+  const tags = [];
+  for (const i of its) {
+    const Tp = TYPES[i.type], high = Tp.ceil || (i.elev || 0) > 90;
+    let rects; try { rects = footRects({ k: 'item', id: i.id }); } catch (e) { rects = null; }
+    if (!rects || !rects.length) continue;
+    x.globalAlpha = Tp.flat ? 0.45 : 0.9;
+    for (const P of rects) poly(P, high ? null : i.color || '#cccccc', 'rgba(40,34,28,.75)', 1.6, high ? [6, 5] : null);
+    x.globalAlpha = 1;
+    const k = num.get(ovKey(i)); if (k) tags.push([px(i.x), py(i.z), k]);
+  }
+  x.font = `700 15px ${OV_FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (const [cx, cy, k] of tags) { x.beginPath(); x.arc(cx, cy, 13, 0, Math.PI * 2); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 2; x.strokeStyle = '#b8683a'; x.stroke(); x.fillStyle = '#2a2622'; x.fillText(String(k), cx, cy + 1); }
+  // 空間尺寸
+  x.strokeStyle = '#7a7168'; x.fillStyle = '#4a443e'; x.lineWidth = 1.2; x.font = `600 17px ${OV_FONT}`;
+  const ty = py(-D - T) - 26, lx = px(-W - T) - 26;
+  x.beginPath(); x.moveTo(px(-W), ty); x.lineTo(px(W), ty); x.moveTo(px(-W), ty - 7); x.lineTo(px(-W), ty + 7); x.moveTo(px(W), ty - 7); x.lineTo(px(W), ty + 7);
+  x.moveTo(lx, py(-D)); x.lineTo(lx, py(D)); x.moveTo(lx - 7, py(-D)); x.lineTo(lx + 7, py(-D)); x.moveTo(lx - 7, py(D)); x.lineTo(lx + 7, py(D)); x.stroke();
+  const lbl = (t, cx, cy, rot) => { x.save(); x.translate(cx, cy); x.rotate(rot); const w = x.measureText(t).width + 14; x.fillStyle = '#fff'; x.fillRect(-w / 2, -12, w, 24); x.fillStyle = '#4a443e'; x.fillText(t, 0, 1); x.restore(); };
+  lbl(`寬 ${R.w} cm`, (px(-W) + px(W)) / 2, ty, 0); lbl(`深 ${R.d} cm`, lx, (py(-D) + py(D)) / 2, -Math.PI / 2);
+}
+async function makeOverview() {
+  if (MG.on) { flash($('#listBtn'), '請先回到編輯介面'); return; }
+  if (WK.on) exitWalk();
+  busy(true, '製作總覽圖中…'); await new Promise(r => setTimeout(r, 60));
+  try {
+    const CW = 2400, M = 64, G = 36, IW = 1420, IH = Math.round(IW * 2 / 3), PW = CW - 2 * M - IW - G;
+    const keep = sel; select(null);
+    const img = ov3D(IW * 1.25 | 0, IH * 1.25 | 0);
+    const rows = listRows(state.items.filter(i => TYPES[i.type] && !TYPES[i.type].acc)), num = new Map(rows.map((r, i) => [ovKey(r), i + 1]));
+    const cols = rows.length > 6 ? 2 : 1, perCol = Math.ceil(rows.length / cols) || 1, RH = 58, top = 150, listY = top + IH + 70;
+    const CH = listY + 50 + perCol * RH + 80;
+    const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
+    const x = cv.getContext('2d');
+    x.fillStyle = '#fbfaf7'; x.fillRect(0, 0, CW, CH);
+    // 標題
+    const R = state.room, pj = (curProject() || {}).name || '家具配置', sp = (curSpace() || {}).name || '', d = new Date();
+    x.fillStyle = '#2a2622'; x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.font = `700 46px ${OV_FONT}`;
+    x.fillText(ovFit(x, pj, CW - 2 * M - 360), M, 84);
+    x.font = `500 24px ${OV_FONT}`; x.fillStyle = '#6b635b';
+    const cnt = rows.reduce((t, r) => t + r.qty, 0);
+    x.fillText([sp, `${R.w}×${R.d}×${R.h} cm（約 ${(R.w * R.d / 10000 / 3.3058).toFixed(1)} 坪）`, `家具 ${cnt} 件`].filter(Boolean).join('　·　'), M, 124);
+    x.textAlign = 'right'; x.font = `500 22px ${OV_FONT}`; x.fillText(`${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`, CW - M, 84);
+    x.fillStyle = '#b8683a'; x.fillRect(M, top - 8, 90, 5);
+    // 3D 圖
+    x.save(); ovRound(x, M, top, IW, IH, 18); x.clip(); x.imageSmoothingQuality = 'high'; x.drawImage(img, M, top, IW, IH); x.restore();
+    x.strokeStyle = '#e2ddd5'; x.lineWidth = 2; ovRound(x, M, top, IW, IH, 18); x.stroke();
+    // 平面圖
+    const PX = M + IW + G;
+    x.fillStyle = '#ffffff'; ovRound(x, PX, top, PW, IH, 18); x.fill(); x.strokeStyle = '#e2ddd5'; ovRound(x, PX, top, PW, IH, 18); x.stroke();
+    x.save(); ovRound(x, PX, top, PW, IH, 18); x.clip(); ovPlan(x, PX, top, PW, IH, num); x.restore();
+    x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = '#6b635b'; x.font = `600 20px ${OV_FONT}`; x.fillText('平面圖', PX + 22, top + 36);
+    // 家具清單
+    x.fillStyle = '#2a2622'; x.font = `700 30px ${OV_FONT}`; x.fillText('家具清單', M, listY);
+    x.fillStyle = '#8a8178'; x.font = `500 18px ${OV_FONT}`; x.fillText('編號對應平面圖・尺寸為 寬×深×高（cm）', M + 140, listY);
+    const CWid = (CW - 2 * M - (cols - 1) * G) / cols;
+    rows.forEach((r, i) => {
+      const c = Math.floor(i / perCol), X = M + c * (CWid + G), Y = listY + 30 + (i % perCol) * RH;
+      x.fillStyle = (i % perCol) % 2 ? '#f6f3ee' : '#ffffff'; x.fillRect(X, Y, CWid, RH);
+      x.textBaseline = 'middle'; x.textAlign = 'center';
+      x.beginPath(); x.arc(X + 30, Y + RH / 2, 15, 0, Math.PI * 2); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 2; x.strokeStyle = '#b8683a'; x.stroke();
+      x.fillStyle = '#2a2622'; x.font = `700 16px ${OV_FONT}`; x.fillText(String(i + 1), X + 30, Y + RH / 2 + 1);
+      const dots = [r.color, colorLabel(r, 2) ? r.color2 : null, colorLabel(r, 3) ? r.color3 : null].filter(Boolean);
+      dots.forEach((cc, j) => { x.beginPath(); x.arc(X + 66 + j * 22, Y + RH / 2, 9, 0, Math.PI * 2); x.fillStyle = cc; x.fill(); x.lineWidth = 1; x.strokeStyle = 'rgba(0,0,0,.25)'; x.stroke(); });
+      const nx = X + 66 + dots.length * 22 + 6, qtyW = 70, sizeW = 230;
+      x.textAlign = 'left'; x.fillStyle = '#2a2622'; x.font = `600 22px ${OV_FONT}`;
+      const st = styleName(r), nm = ovFit(x, r.name, CWid - (nx - X) - sizeW - qtyW - 20);
+      x.fillText(nm, nx, Y + RH / 2 + (st ? -9 : 1));
+      if (st) { x.fillStyle = '#8a8178'; x.font = `500 15px ${OV_FONT}`; x.fillText(ovFit(x, st, CWid - (nx - X) - sizeW - qtyW - 20), nx, Y + RH / 2 + 14); }
+      x.fillStyle = '#4a443e'; x.font = `500 20px ${OV_FONT}`; x.textAlign = 'right';
+      x.fillText(`${r.w}×${r.d}×${r.h}`, X + CWid - qtyW - 14, Y + RH / 2 + 1);
+      x.font = `700 22px ${OV_FONT}`; x.fillStyle = '#2a2622'; x.fillText(`×${r.qty}`, X + CWid - 14, Y + RH / 2 + 1);
+    });
+    if (!rows.length) { x.fillStyle = '#8a8178'; x.font = `500 22px ${OV_FONT}`; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText('尚未放置家具', M, listY + 60); }
+    x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = '#a39a90'; x.font = `500 17px ${OV_FONT}`;
+    x.fillText('尺寸以實際丈量為準', M, CH - 34);
+    const png = await new Promise(r => cv.toBlob(r, 'image/png')), jpg = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9));
+    if (keep) select(keep.k, keep.id);
+    busy(false);
+    shotData = { png, jpg, W: CW, H: CH, title: '配置總覽圖', fname: '總覽圖' }; showShot('image');
+  } catch (err) { busy(false); try { resize(); overlay.visible = true; } catch (e) { } console.error(err); alert('總覽圖製作失敗：' + err.message); }
+}
+
 /* ================= 相機 ================= */
 function resize() {
   const w = vp.clientWidth, h = vp.clientHeight;
@@ -7094,8 +7611,10 @@ uiScale(); addEventListener('resize', uiScale);
 
 function loop() {
   requestAnimationFrame(loop);
+  { const vh = MG.on || RM.on || !!RM.shot || WK.on; if (VT.hidden !== vh) VT.hidden = vh; }
   if (view === '3d') {
-    if (!RM.anim) {
+    if (WK.on) walkTick(performance.now());
+    else if (!RM.anim) {
       controls.update();
       const Rm = state.room;                                             // 相機不鑽到地板下，視點不跑出空間上下範圍
       if (persp.position.y < 15) persp.position.y = 15;
@@ -7207,7 +7726,7 @@ dom.addEventListener('pointercancel', e => {                              // 系
 });
 vp.addEventListener('pointerdown', e => {
   if (MG.on) { mergeDown(e); return; }
-  if (e.target !== dom || RM.on || RM.shot) return;                               // 渲染模式只轉視角，不拖家具
+  if (e.target !== dom || RM.on || RM.shot || WK.on) return;                      // 渲染模式只轉視角，不拖家具；走進去看時也不選家具
   if (e.button !== 0) return;
   if (drag || rotDrag) return;                                             // 已經有一隻手指在拖家具：第二隻手指不處理
   down = { x: e.clientX, y: e.clientY };
@@ -7264,7 +7783,7 @@ dom.addEventListener('pointermove', e => {
     fitItem(o); carryAcc(o, rotDrag.acc); moveRiders(o); updateOverlay(); syncInputs(); return;
   }
   if (!drag && e.pointerType === 'touch') return;
-  if (!drag) { dom.style.cursor = rotKnob && ray.intersectObject(rotKnob).length ? 'alias' : pick() ? 'grab' : ''; return; }
+  if (!drag) { dom.style.cursor = WK.on ? '' : rotKnob && ray.intersectObject(rotKnob).length ? 'alias' : pick() ? 'grab' : ''; return; }
   if (drag.k === 'item' && drag.cab && drag.vs) {                       // 櫃內配件：在櫃子正面的平面上拖
     if (!drag.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 3) return;
     const pt = new V3(); if (!ray.ray.intersectPlane(drag.plane, pt)) return;
@@ -7447,7 +7966,7 @@ function addItem(type, pos) {
   commit();
   if (innerWidth <= 900) $('#side').classList.remove('open');
 }
-function addSet(key, pos) { if (key === 'ashSet') addAshSet(pos); else addSofaSet(pos); }
+function addSet(key, pos) { if (SETS[key] && SETS[key].items) addSeries(key, pos); else if (key === 'ashSet') addAshSet(pos); else addSofaSet(pos); }
 function addAshSet(pos) { // 依照片擺法：大茶几在右、小茶几在左後方
   const cx = pos ? pos.x : 0, cz = pos ? pos.z : 0;
   const mk = (type, x, z) => {
@@ -7765,6 +8284,7 @@ function snapWallOf(o, within = Infinity) {
   return true;
 }
 function doAct(a, arg, key) {
+  if (a.startsWith('pair')) { pairAct(a, arg); return; }
   if (a === 'pil' || a === 'pilColor') {                                  // 抱枕／腰枕個別顏色
     const o = sel && sel.k === 'item' ? getItem(sel.id) : null; if (!o) return;
     if (a === 'pil') { selPil = +arg === selPil ? null : +arg; renderPanel(); return; }
@@ -8058,6 +8578,8 @@ function renderPanel() {
         <li>點選家具後可修改尺寸、顏色、方向</li>
         <li><span style="color:var(--danger)">紅框</span>表示家具重疊或撞到梁柱</li>
         <li>選取家具時，<span style="color:#2f6fd0">藍色數字</span>是和旁邊家具的距離（公分）</li>
+        <li>畫面右上角<b>走道檢查</b>：不到 60 cm 的走道標橘色、不到 45 cm 標紅色；<b>走進去看</b>：用人眼高度在空間裡走動</li>
+        <li>點選餐桌或床台，右側可以<b>一鍵配椅子／床頭櫃</b></li>
         <li><kbd>R</kbd> 旋轉 15°・<kbd>Del</kbd> 刪除・<kbd>Ctrl</kbd>+<kbd>D</kbd> 複製</li>
         <li><kbd>Ctrl</kbd>+<kbd>Z</kbd> 復原・方向鍵微調（<kbd>Shift</kbd> 10cm）</li>
       </ul>
@@ -8115,6 +8637,7 @@ function renderPanel() {
         <div class="stylechips">${Array.from({ length: n }, (_, i) => `<button class="chip${selPil === i + 1 ? ' on' : ''}" data-act="pil" data-id="${i + 1}">${lab[i]}${(o.pcol || {})[i + 1] ? '・已改' : ''}</button>`).join('')}</div>
         ${selPil && selPil <= n ? `<div class="sws" style="margin-top:8px">${PALETTE.map(c => `<button class="sw${cur === c ? ' on' : ''}" style="background:${c}" title="${c}" data-act="pilColor" data-id="${c}"></button>`).join('')}${customSw(c => `class="sw" data-act="pilColor" data-id="${c}"`, cur, nm)}</div>
         ${cur ? '<button class="link" data-act="pilColor" data-id="" style="margin-top:8px">↺ 這一顆恢復原本的顏色</button>' : ''}` : ''}`); })() : ''}
+      ${pairHTML(o)}
       ${grp('color', '顏色', `<h4>${colorLabel(o, 1)}</h4>${swatches(o, 'color')}
       ${colorLabel(o, 2) ? `<h4>${colorLabel(o, 2)}</h4>${swatches(o, 'color2')}` : ''}
       ${colorLabel(o, 3) ? `<h4>${colorLabel(o, 3)}</h4>${swatches(o, 'color3')}` : ''}`)}
@@ -8208,6 +8731,7 @@ function renderPanel() {
 
 /* 家具庫 */
 let curCat = '全部', curSub = '全部', libQuery = '';
+let OWN_ONLY = false; try { OWN_ONLY = localStorage.getItem('fp-own-only') === '1'; } catch (e) { }
 const thumbs = {};
 // 各空間底下的品項分類
 const SUB_ORDER = {
@@ -8245,14 +8769,17 @@ const TYPE_SUB = {
   wallart: '掛畫', sculpture: '藝術品', vase: '花藝植栽', plant: '花藝植栽', tableware: '餐具', clock: '時鐘', books: '書本',
   drape: '布簾', layered: '布簾', sheer: '布簾', zebra: '捲簾', roller: '捲簾', roman: '捲簾', woodblind: '百葉簾', alublind: '百葉簾',
 };
+Object.assign(TYPE_SUB, { yuanBed: '床台', yuanRoom: '床台', danishDine: '餐桌', set120: '沙發' });
 const libEntries = () => [
   ...Object.entries(SETS).map(([k, t]) => ({ key: 'set:' + k, thumb: k, t, sub: TYPE_SUB[k] || '其他', size: t.size })),
   ...Object.entries(TYPES).filter(([, t]) => t.cat !== '系統櫃' && !t.person).map(([k, t]) => ({ key: k, thumb: k, t, sub: TYPE_SUB[k] || '其他', size: `${t.own ? '自家款・' : optsOf(t).length ? '多款式・' : ''}${t.w}×${t.d}×${t.h}` })),
 ];
-const libCard = e => `<button class="card" draggable="true" data-type="${e.key}"><div class="th">${thumbs[e.thumb] ? `<img src="${thumbs[e.thumb]}" alt="">` : ''}</div><span class="n">${e.t.name}</span><span class="s">${e.size}</span></button>`;
+const libCard = e => `<button class="card" draggable="true" data-type="${e.key}"><div class="th">${thumbs[e.thumb] ? `<img src="${thumbs[e.thumb]}" alt="" loading="lazy">` : ''}</div><span class="n">${e.t.name}</span><span class="s">${e.size}</span></button>`;
 const libGroup = (title, list) => list.length ? `<div class="libh">${title}<span>${list.length}</span></div>` + list.map(libCard).join('') : '';
 function renderLib() {
-  const all = libEntries(), q = libQuery.trim();
+  if (OWN_ONLY) curCat = '自家商品';
+  $('#tabs').style.display = OWN_ONLY ? 'none' : '';
+  const all = libEntries().filter(e => !OWN_ONLY || e.t.cat === '自家商品' || e.t.own), q = libQuery.trim();
   $('#tabs').innerHTML = CATS.map(c => `<button class="${!q && c === curCat ? 'on' : ''}" data-cat="${c}">${c}</button>`).join('');
   const subs = curCat === '全部' || q ? [] : SUB_ORDER[curCat] || [];
   $('#subtabs').innerHTML = subs.length > 1 ? ['全部', ...subs].map(sb => `<button class="${sb === curSub ? 'on' : ''}" data-sub="${sb}">${sb}</button>`).join('') : '';
@@ -8270,6 +8797,8 @@ function renderLib() {
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) { curCat = b.dataset.cat; curSub = '全部'; libQuery = ''; $('#libSearch').value = ''; renderLib(); } });
 $('#subtabs').addEventListener('click', e => { const b = e.target.closest('[data-sub]'); if (b) { curSub = b.dataset.sub; renderLib(); } });
 $('#libSearch').addEventListener('input', e => { libQuery = e.target.value; renderLib(); });
+$('#ownOnly').checked = OWN_ONLY;
+$('#ownOnly').addEventListener('change', e => { OWN_ONLY = e.target.checked; try { localStorage.setItem('fp-own-only', OWN_ONLY ? '1' : ''); } catch (err) { } curCat = OWN_ONLY ? '自家商品' : '全部'; curSub = '全部'; renderLib(); });
 for (const T of Object.values(TYPES)) {                         // 每個系統櫃、層板類配件都能選板材厚度
   if (!isCab(T) && !['shelf', 'divider', 'mid'].includes(T.acc)) continue;
   if (T.build === buildSysCab) T.opts = [...(T.opts || []), SC_DECO];
@@ -8381,7 +8910,47 @@ $('#insideBtn').onclick = () => setInside(!sysOpts.inside);
 $('#lib').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (c.dataset.type.startsWith('set:')) addSet(c.dataset.type.slice(4)); else addItem(c.dataset.type); });
 $('#lib').addEventListener('dragstart', e => { const c = e.target.closest('.card'); if (c) e.dataTransfer.setData('text/plain', c.dataset.type); });
 
+// 家具庫縮圖：第一次開網頁時一張張算出來（算好一張就先顯示），存進這台裝置的 IndexedDB；
+// 之後再開網頁直接拿出來用，不用再把 200 多款家具全部建一次模型。網頁程式有改過就自動重算
+function thumbSig() {
+  const t = (document.querySelector('script[type=module]') || {}).textContent || '';
+  let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return 'v1:' + t.length + ':' + (h >>> 0).toString(36);
+}
+function thumbStore(val) {                                              // 沒給 val：讀出來；有給：存進去。不能用（隱私模式、內嵌頁）就回傳 null
+  return new Promise(res => {
+    let done = false; const end = v => { if (!done) { done = true; res(v); } };
+    setTimeout(() => end(null), 4000);
+    let rq; try { rq = indexedDB.open('fp-thumbs', 1); } catch (e) { end(null); return; }
+    rq.onupgradeneeded = () => { try { rq.result.createObjectStore('t'); } catch (e) { } };
+    rq.onerror = rq.onblocked = () => end(null);
+    rq.onsuccess = () => {
+      const db = rq.result;
+      try {
+        const tx = db.transaction('t', val ? 'readwrite' : 'readonly'), st = tx.objectStore('t');
+        let out = null;
+        if (val) st.put(val, 'all'); else { const g = st.get('all'); g.onsuccess = () => { out = g.result || null; }; }
+        tx.oncomplete = () => { db.close(); end(val ? true : out); };
+        tx.onerror = tx.onabort = () => { db.close(); end(null); };
+      } catch (e) { try { db.close(); } catch (err) { } end(null); }
+    };
+  });
+}
+function paintThumb(k) {                                                // 家具庫裡已經畫出來的卡片，縮圖算好就直接補上
+  for (const th of document.querySelectorAll(`.card[data-type="${k}"] .th, .card[data-type="set:${k}"] .th`)) if (!th.firstChild) th.innerHTML = `<img src="${thumbs[k]}" alt="" loading="lazy">`;
+}
+function thumbsDone() {
+  renderSysLib();
+  $('#homeStrip').innerHTML = ['ownRecliner', 'ownFloatL', 'shellchair', 'round', 'vanity', 'sideboard'].filter(k => thumbs[k]).map(k => `<div><img src="${thumbs[k]}" alt="${TYPES[k].name}"></div>`).join('');
+  renderLib();
+}
 async function makeThumbs() {
+  const sig = thumbSig(), keys = [...Object.keys(TYPES), ...Object.keys(SETS)];
+  const cached = await thumbStore();
+  if (cached && cached.sig === sig && cached.map && keys.every(k => cached.map[k])) {
+    for (const k of keys) thumbs[k] = URL.createObjectURL(cached.map[k]);
+    thumbsDone(); return;
+  }
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   r.setPixelRatio(1); r.setSize(200, 150);
   r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -8391,41 +8960,35 @@ async function makeThumbs() {
   const dl = new THREE.DirectionalLight(0xffffff, 1.8); dl.position.set(1, 2, 1.5); s.add(dl);
   s.add(new THREE.HemisphereLight(0xffffff, 0xcccccc, 0.6));
   const cam = new THREE.PerspectiveCamera(28, 4 / 3, 1, 10000);
-  const dir = new V3(0.9, 0.8, 1.5).normalize();
+  const map = {};
   let tick = performance.now();
-  for (const [k, T] of Object.entries(TYPES)) {
-    if (performance.now() - tick > 24) { await new Promise(r => setTimeout(r)); tick = performance.now(); }
-    const g = T.build(applyDefaults({ ...T, type: k, id: 0, rot: 0 }, T));
+  const shoot = async (k, g, dir) => {
     s.add(g);
     const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new V3()), rad = b.getSize(new V3()).length() / 2;
-    cam.position.copy(c).addScaledVector(dir, rad / Math.sin(14 * deg));
+    cam.position.copy(c).addScaledVector(dir.clone().normalize(), rad / Math.sin(14 * deg));
     cam.lookAt(c);
     r.render(s, cam);
-    thumbs[k] = r.domElement.toDataURL('image/png');
+    let blob = await new Promise(rs => { try { r.domElement.toBlob(rs, 'image/webp', 0.9); } catch (e) { rs(null); } });
     s.remove(g); disposeObj(g);
+    if (blob) { map[k] = blob; thumbs[k] = URL.createObjectURL(blob); } else thumbs[k] = r.domElement.toDataURL('image/png');
+    paintThumb(k);
+  };
+  const DIR = new V3(0.9, 0.8, 1.5), cur = k => (TYPES[k].cat === curCat || OWN_ONLY && TYPES[k].cat === '自家商品') ? 0 : 1;
+  for (const k of Object.keys(TYPES).sort((a, b) => cur(a) - cur(b))) {   // 目前看的分類先算
+    if (performance.now() - tick > 24) { await new Promise(rs => setTimeout(rs)); tick = performance.now(); }
+    const T = TYPES[k];
+    await shoot(k, T.build(applyDefaults({ ...T, type: k, id: 0, rot: 0 }, T)), DIR);
   }
-  {
-    const g = buildSofaSet({});
-    s.add(g);
-    const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new V3()), rad = b.getSize(new V3()).length() / 2;
-    cam.position.copy(c).addScaledVector(new V3(0.35, 1.1, 1.3).normalize(), rad / Math.sin(14 * deg));
-    cam.lookAt(c); r.render(s, cam);
-    thumbs.set123 = r.domElement.toDataURL('image/png');
-    s.remove(g); disposeObj(g);
-  }
-  {
-    const g = buildAshSet({});
-    s.add(g);
-    const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new V3()), rad = b.getSize(new V3()).length() / 2;
-    cam.position.copy(c).addScaledVector(new V3(0.2, 0.9, 1.4).normalize(), rad / Math.sin(14 * deg));
-    cam.lookAt(c); r.render(s, cam);
-    thumbs.ashSet = r.domElement.toDataURL('image/png');
-    s.remove(g); disposeObj(g);
+  await shoot('set123', buildSofaSet({}), new V3(0.35, 1.1, 1.3));
+  await shoot('ashSet', buildAshSet({}), new V3(0.2, 0.9, 1.4));
+  for (const [k, S] of Object.entries(SETS)) if (S.items) {             // 系列組合：照擺法把每一件放好再拍
+    const g = new THREE.Group();
+    for (const [t, x, z, rot] of S.items) { const T = TYPES[t], m = T.build(applyDefaults({ ...T, type: t, id: 0, rot: 0 }, T)); m.position.set(x, 0, z); m.rotation.y = -rot * deg; g.add(m); }
+    await shoot(k, g, new V3(0.45, 0.95, 1.35));
   }
   r.dispose(); r.forceContextLoss();
-  renderSysLib();
-  $('#homeStrip').innerHTML = ['ownRecliner', 'ownFloatL', 'shellchair', 'round', 'vanity', 'sideboard'].map(k => `<div><img src="${thumbs[k]}" alt="${TYPES[k].name}"></div>`).join('');
-  renderLib();
+  thumbsDone();
+  if (keys.every(k => map[k])) thumbStore({ sig, map });
 }
 
 /* 空間尺寸 */
@@ -10744,8 +11307,8 @@ $('#rpanel').addEventListener('click', e => {
   syncChips();
 });
 { const vt = vType(); $('#rAnimNote').textContent = vt ? `影片會存成 ${vt[1].toUpperCase()} 檔，錄製時間等於影片長度。` : '這個瀏覽器不支援錄製動畫，請改用電腦版 Chrome 或 Edge。'; if (!vt) $('#rAnim').disabled = true; }
-$('#shotJpg').onclick = e => saveFile(fileBase(true) + '_' + (shotData.title ? '截圖' : '渲染') + '.jpg', shotData.jpg, e.currentTarget);
-$('#shotPng').onclick = e => saveFile(fileBase(true) + '_' + (shotData.title ? '截圖' : '渲染') + '.png', shotData.png, e.currentTarget);
+$('#shotJpg').onclick = e => saveFile(fileBase(true) + '_' + (shotData.fname || (shotData.title ? '截圖' : '渲染')) + '.jpg', shotData.jpg, e.currentTarget);
+$('#shotPng').onclick = e => saveFile(fileBase(true) + '_' + (shotData.fname || (shotData.title ? '截圖' : '渲染')) + '.png', shotData.png, e.currentTarget);
 $('#shotVidDl').onclick = e => saveFile(fileBase(true) + '_動畫.' + shotData.ext, shotData.video, e.currentTarget);
 $('#shotClose').onclick = () => { $('#shotModal').hidden = true; $('#shotVid').pause(); };
 for (const id of ['ioModal', 'shotModal']) $('#' + id).addEventListener('click', e => { if (e.target.id === id) e.target.hidden = true; });
@@ -10782,6 +11345,8 @@ $('#listBtn').onclick = () => {
   $('#listModal').hidden = false;
 };
 $('#closeList').onclick = () => $('#listModal').hidden = true;
+$('#ovBtn').onclick = () => { $('#listModal').hidden = true; makeOverview(); };
+$('#shotOv').onclick = () => { setShotMode(false); makeOverview(); };
 $('#listModal').addEventListener('click', e => { if (e.target.id === 'listModal') $('#listModal').hidden = true; });
 function listLines() {
   const lines = [[(curProject() || {}).name || '家具清單'], ['空間', '空間尺寸cm', '品項', '類型', '款式', '寬cm', '深cm', '高cm', '主色', '副色', '數量']];
@@ -10799,6 +11364,7 @@ $('#vtop').onclick = () => setView('top');
 // 上方工具列「視角」：依目前空間（或空間合併的整體範圍）切換常用角度
 function viewPreset(k) {
   if (!k) return;
+  if (k === 'walk') { enterWalk(); return; }
   if (view !== '3d') setView('3d');
   const B = MG.on ? rRoom() : { ...state.room, cx: 0, cz: 0 }, { w, d, h, cx, cz } = B;
   if (k === 'reset') { if (MG.on) fitMerge(); else fitCamera(); return; }
