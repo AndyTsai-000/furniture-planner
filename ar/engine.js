@@ -1103,9 +1103,11 @@ function shell120(g, w, d, legH, armTop, M, St, arms) {
   right.push([xc, yc]);
   for (let i = 1; i <= 10; i++) { const th = -Math.PI / 2 + (Math.PI / 2 - a) * i / 10; right.push([xc + R * Math.cos(th), yc + R + R * Math.sin(th)]); }
   for (let i = 1; i <= 12; i++) { const e = right[10]; right.push([e[0] + Math.sin(a) * L * i / 12, e[1] + Math.cos(a) * L * i / 12]); }
-  if (arms === 'both') for (let i = right.length - 1; i >= 0; i--) P.push([-right[i][0], right[i][1]]); else P.push([-w / 2 + t / 2, yc]);
+  if (arms === 'both') for (let i = right.length - 1; i >= 0; i--) P.push([-right[i][0], right[i][1]]);
+  else { const xl = -(w / 2 - t / 2 - R); for (let i = 10; i >= 1; i--) { const th = -Math.PI / 2 + Math.PI / 3 * i / 10; P.push([xl - R * Math.cos(th), yc + R + R * Math.sin(th)]); } }   // 沒扶手那一側：底部一樣是圓弧轉角，只微微往上包住坐墊底
   P.push([0, yc], ...right);
-  const n = P.length - 1, zb = -d / 2 + 0.5, zf = d / 2, rz = Math.min(13, armTop - legH - t), zF = y => { const q = Math.min(1, Math.max(0, (y - (armTop - rz)) / rz)); return zf - rz * (1 - Math.sqrt(1 - q * q)); };
+  const n = P.length - 1, zb = -d / 2 + 0.5, zf = d / 2, rz = Math.min(30, (armTop - legH - t) * 0.8), zF = y => { const q = Math.min(1, Math.max(0, (y - (armTop - rz)) / rz)); return zf - rz * (1 - Math.sqrt(1 - q * q)); };   // 照實品：扶手前端是一道大圓弧，一路彎到底座
+  const rb = 7, zB = y => { const q = Math.min(1, Math.max(0, (y - (armTop - rb)) / rb)); return zb + rb * (1 - Math.sqrt(1 - q * q)); };   // 扶手後上角也是圓的
   const ring = k => {                                                       // 一圈斷面：外側走一趟、扶手頂繞半圈、內側走回來、另一端再繞半圈
     const out = [], inn = [], hh = t / 2 * k, N = [];
     for (let i = 0; i <= n; i++) { const A = P[Math.max(0, i - 1)], B_ = P[Math.min(n, i + 1)], tx = B_[0] - A[0], ty = B_[1] - A[1], l = Math.hypot(tx, ty); N.push([ty / l, -tx / l, tx / l, ty / l]); }
@@ -1115,7 +1117,7 @@ function shell120(g, w, d, legH, armTop, M, St, arms) {
   };
   const rings = [[0, 1], [0.5, 1], [1, 1], [2, 0.86], [3, 0.5]], pos = [], idx = [];
   let K = 0;
-  rings.forEach(([u, k]) => { const r = ring(k); K = r.length; r.forEach(([x, y]) => { const f = zF(y); pos.push(x, y, u <= 1 ? zb + (f - 1.6 - zb) * u : u === 2 ? f - 0.6 : f); }); });
+  rings.forEach(([u, k]) => { const r = ring(k); K = r.length; r.forEach(([x, y]) => { const f = zF(y); const b0 = zB(y); pos.push(x, y, u <= 1 ? b0 + (f - 1.6 - b0) * u : u === 2 ? f - 0.6 : f); }); });
   for (let j = 0; j < rings.length - 1; j++) for (let k = 0; k < K; k++) { const a0 = j * K + k, b0 = j * K + (k + 1) % K, c0 = (j + 1) * K + (k + 1) % K, d0 = (j + 1) * K + k; idx.push(a0, b0, c0, a0, c0, d0); }
   const capFace = (o, front) => { const tri = (x, y, z) => front ? idx.push(o + x, o + y, o + z) : idx.push(o + x, o + z, o + y), inI = i => (n + 1) + 3 + (n - i);
     for (let i = 0; i < n; i++) { tri(i, i + 1, inI(i + 1)); tri(i, inI(i + 1), inI(i)); }
@@ -1130,7 +1132,7 @@ function shell120(g, w, d, legH, armTop, M, St, arms) {
   const seg = [0]; for (let i = 1; i <= n; i++) seg.push(seg[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
   zig(u => { const sAt = u * seg[n]; let i = 1; while (i < n && seg[i] < sAt) i++; const f = (sAt - seg[i - 1]) / (seg[i] - seg[i - 1] || 1), x = P[i - 1][0] + (P[i][0] - P[i - 1][0]) * f, y = P[i - 1][1] + (P[i][1] - P[i - 1][1]) * f, tx = P[i][0] - P[i - 1][0], ty = P[i][1] - P[i - 1][1], l = Math.hypot(tx, ty) || 1;
     return [new V3(x, y, zF(y) + 0.06), new V3(ty / l, -tx / l, 0)]; }, seg[n]);
-  for (const i of arms === 'both' ? [0, n] : [n]) { const z1 = zF(armTop) - 1.5; zig(u => [new V3(P[i][0], armTop + 0.04, z1 + (zb + 2 - z1) * u), new V3(1, 0, 0)], z1 - zb - 2); }
+  for (const i of arms === 'both' ? [0, n] : [n]) { const z1 = zF(armTop) - 1.5, z0 = zB(armTop) + 2; zig(u => [new V3(P[i][0], armTop + 0.04, z1 + (z0 - z1) * u), new V3(1, 0, 0)], z1 - zb - 2); }
   return { xc, t, edge: xc + 9, top: legH + t };
 }
 function legs120(g, pts, legH, M) {                                         // 亮面鑄造金屬腳：外側是直的斜邊，往下收細；頂端往沙發內側彎出一片托座接底框
@@ -1178,12 +1180,12 @@ function build120Sofa(it) { // 120 型：合成皮 U 形外殼（底框＋薄扶
   legs120(g, pts, legH, M);
   return g;
 }
-function build120Ottoman(it) { // 120 型腳椅：同一款外殼，只有一側有扶手（預設在右，選左時鏡射）
+function build120Ottoman(it) { // 120 型腳椅：同一款外殼，只有一側有扶手（預設在右，選左時鏡射）；沒扶手那側底部也是圓弧轉角
   const g = new THREE.Group(), { w, d, h } = it;
   const F = fabMat(it), Lt = surfMat('leather', it.color2), M = mat(it.color3 || '#55524f', 0.16, 0.95);
   const St = mat('#' + new THREE.Color(it.color2).lerp(new THREE.Color('#d8c8ad'), 0.55).getHexString(), 0.8);
   const legH = Math.min(15, h * 0.26), seatTop = Math.min(45, h * 0.78), sh = shell120(g, w, d, legH, h, Lt, St, 'right');
-  const x0 = -w / 2 + 0.6, x1 = sh.edge, ct = seatTop - sh.top + 1.5;
+  const x0 = -w / 2 + sh.t + 0.4, x1 = sh.edge, ct = seatTop - sh.top + 1.5;
   cushion120(g, x1 - x0, ct, d - 1.5, (x0 + x1) / 2, sh.top - 1.5, 0, F);
   const lz = d / 2 - 10, pts = [];
   for (const sz of [-1, 1]) pts.push([-w / 2 + 8, sz * lz, -1, sz], [sh.xc - 2, sz * lz, 1, sz]);
@@ -5133,6 +5135,10 @@ function relOf(c, o) {
   return { fx0: (lx - o.w / 2 - ix) / iw, fx1: (lx + o.w / 2 - ix) / iw, fcx: (lx - ix) / iw, fy: (o.elev - iy) / ih, fh: o.h / ih, back: lz - o.d / 2 + c.d / 2, dd: o.d - c.d };
 }
 function syncRel() {                                                   // 每次確定操作後記下配件的相對位置
+  for (const r of state.items) if (r.pairOf != null) {                   // 一鍵搭配的椅子、床頭櫃：記下和主件的相對位置
+    const c = getItem(r.pairOf); if (!c || c === r) { delete r.pairOf; delete r.pairRel; continue; }
+    const { lx, lz } = cabLocal(c, r); r.pairRel = { lx: Math.round(lx * 10) / 10, lz: Math.round(lz * 10) / 10, dr: r.rot - c.rot };
+  }
   for (const r of state.items) if (r.rideOn != null) {
     const c = getItem(r.rideOn); if (!c) { delete r.rideOn; continue; }
     const { lx, lz } = cabLocal(c, r); r.rideRel = { lx, lz, dr: r.rot - c.rot };
@@ -5152,6 +5158,7 @@ function moveRiders(c) {                                              // 衣櫃�
     r.x = Math.round((c.x + R.lx * Math.cos(a) - R.lz * Math.sin(a)) * 10) / 10; r.z = Math.round((c.z + R.lx * Math.sin(a) + R.lz * Math.cos(a)) * 10) / 10;
     buildItem(r); refitMembers(r);
   }
+  movePaired(c);
 }
 function followCab(c) { refitMembers(c); moveRiders(c); }
 function refitMembers(c) {
@@ -5327,7 +5334,7 @@ function carryAcc(cab, list) {
     const g = objById.get(o.id); if (g) { g.position.set(o.x, o.elev || 0, o.z); g.rotation.y = -o.rot * deg; }
   }
 }
-const CATS = ['全部', '自家商品', '客廳', '餐廳', '臥室', '書房', '玄關', '衛浴', '窗簾', '燈具', '家電', '配件', '擺飾'];
+const CATS = ['全部', '自家商品', '家具組合', '客廳', '餐廳', '臥室', '書房', '玄關', '衛浴', '窗簾', '燈具', '家電', '配件', '擺飾'];
 const TYPES = {
   ownRecliner: { name: '131型沙發', cat: '自家商品', w: 276, d: 105, h: 105, color: '#b9bcc2', color2: '#86aecb', c1: '布料顏色', c2: '抱枕顏色', build: buildReclinerSofa, opts: [SEATS_OPT], def: { seats: '3' }, wall: true, own: true },
   ownDanSofa:  { name: '丹麥沙發', cat: '自家商品', w: 210, d: 90, h: 90, color: '#cfc8b8', color2: '#d9b382', c1: '布料顏色', c2: '木腳顏色', build: buildDanishSofa, opts: [SEATS_OPT], def: { seats: '2' }, wall: true, own: true },
@@ -5551,6 +5558,11 @@ const TYPES = {
 const SETS = {
   set123: { name: '1+2+3 沙發組', cat: '客廳', size: '三人＋雙人＋單人', types: ['sofa', 'sofa2', 'armchair'] },
   ashSet: { name: 'Ash陶板大小茶几', cat: '自家商品', size: '大 Ø90×36＋小 Ø52×52', types: ['ownAshBig', 'ownAshSmall'] },
+  // 系列組合：items 是 [款式, x, z, 旋轉]（以組合中心為原點，+z 是正面）；wall：沒指定位置時靠後牆置中。第一件是主件，其他件會跟著主件移動
+  yuanBed:  { name: '元圓床組', cat: '自家商品', size: '床台＋床頭櫃×2', wall: true, items: [['ownYuanBed', 0, 0, 0], ['ownYuanNS', -108, -84, 0], ['ownYuanNS', 108, -84, 0]] },
+  yuanRoom: { name: '元圓臥室組', cat: '自家商品', size: '床台＋床頭櫃×2＋化妝台', wall: true, items: [['ownYuanBed', 0, 0, 0], ['ownYuanNS', -108, -84, 0], ['ownYuanNS', 108, -84, 0], ['ownYuanVanity', 220, -79.5, 0]] },
+  danishDine: { name: '丹麥餐桌＋長凳', cat: '自家商品', size: '餐桌＋長凳×2', items: [['ownDanish', 0, 0, 0], ['ownDanishBench', 0, 52, 0], ['ownDanishBench', 0, -52, 0]] },
+  set120:   { name: '120型沙發＋腳椅', cat: '自家商品', size: '沙發＋腳椅', wall: true, items: [['own120', 0, 0, 0], ['own120Ott', 0, 125, 0]] },
 };
 // 材質選項（附加在各家具的款式選項之後）
 const BODYMAT_OPT = { key: 'bodymat', label: '櫃體材質', list: [opt('wood', '木頭'), opt('lacquer', '烤漆'), opt('glass', '玻璃')] };
