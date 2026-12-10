@@ -360,6 +360,23 @@ body.walking .hint,body.walking #tbar,body.walking #sideTog{display:none}
 .ownonly{display:flex;align-items:center;gap:6px;font-size:13px;margin:-2px 0 10px;cursor:pointer;user-select:none}
 .ownonly input{accent-color:var(--accent);width:16px;height:16px;margin:0}
 @media (max-width:900px){#vtools{top:8px;right:8px}#vtools button{min-height:40px;padding:0 10px}#walkMap{width:128px;height:104px;bottom:18px;right:8px}#walkBar{top:8px;padding:6px 8px;gap:6px}#walkBar .wtip{flex-basis:100%;text-align:center;order:9}}
+#altBar{position:absolute;left:12px;top:12px;z-index:4;display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(100% - 210px)}
+#altBar button{min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,253,249,.96);color:inherit;font:inherit;font-size:13px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08);white-space:nowrap}
+#altBar button:hover{border-color:var(--accent);color:var(--accent)}
+#altBar button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#altBar button.add{color:var(--muted)}
+#altBar .altedit{display:flex;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+#altBar .altedit input{width:110px;min-height:30px}
+#altBar .altedit button{min-height:30px;box-shadow:none}
+#altBar .altedit .danger{color:var(--danger)}
+body.mergemode #altBar,body.rmode #altBar,body.shotmode #altBar,body.walking #altBar,body.present #altBar{display:none}
+#viewBar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:6;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 14px;box-shadow:0 6px 20px rgba(0,0,0,.14);font-size:13px;max-width:calc(100% - 24px)}
+#viewBar .muted{font-size:12px}
+body.walking #viewBar,body.mergemode #viewBar{display:none}
+body.viewer main{grid-template-columns:minmax(0,1fr)}
+body.viewer #side,body.viewer #panel,body.viewer #sideTog,body.viewer #menuBtn,body.viewer #undoBtn,body.viewer #redoBtn,body.viewer #insideBtn,body.viewer #renderBtn,body.viewer #quickSave,body.viewer #exportBtn,body.viewer #newBtn,body.viewer #mergeBtn,body.viewer #aisleBtn,body.viewer #tbar,body.viewer .hint{display:none!important}
+.ioview{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;line-height:1.5;cursor:pointer}
+.ioview input{margin-top:3px}
 @media (max-width:900px){
   main{grid-template-columns:minmax(0,1fr)}
   #menuBtn{display:inline-block}
@@ -498,6 +515,8 @@ body.walking .hint,body.walking #tbar,body.walking #sideTog{display:none}
     <div class="hint" id="hint"></div>
     <div id="tbar" hidden><button type="button" id="tbMove">移動</button><button type="button" id="tbRot">旋轉</button><button type="button" id="tbEdit">修改</button><span class="tmsg" id="tbMsg" hidden></span></div>
     <div id="vtools"><button type="button" id="aisleBtn" title="檢查走道：家具和家具、家具和牆之間不到 60 公分的地方會標出來（橘色偏窄、紅色不到 45 公分）">⚠ 走道檢查<span class="cnt" id="aisleCnt"></span></button><button type="button" id="walkBtn" title="用人眼高度在空間裡走動看看">🚶 走進去看</button></div>
+    <div id="altBar"></div>
+    <div id="viewBar" hidden><span><b>瀏覽模式</b>　<span id="viewName"></span></span><span class="muted">可以轉動視角、切換空間和方案、走進去看</span><button class="btn sm" id="viewEdit" title="改成可以移動、修改家具（只改這台裝置上的這一份）">我要修改</button></div>
     <div id="walkBar" hidden><b>走進去看</b><span class="wtip" id="walkTip"></span><div class="stylechips" id="walkEye"><button type="button" class="chip on" data-eye="stand">站著看</button><button type="button" class="chip" data-eye="sit">坐著看</button></div><button type="button" class="btn sm" id="walkShot">拍下這個畫面</button><button type="button" class="btn sm primary" id="walkExit">✕ 結束</button></div>
     <div id="walkPad" hidden><i></i></div>
     <div id="walkMap" hidden title="點小地圖，直接移到那個位置"></div>
@@ -583,6 +602,7 @@ body.walking .hint,body.walking #tbar,body.walking #sideTog{display:none}
       <div class="muted">請輸入房間內部的淨尺寸（單位：公分），之後隨時可以修改。</div>
       <label class="mlabel" id="mProjWrap">專案名稱<input class="namein" id="mProj" maxlength="30" placeholder="例如：王先生 新家、XX 建案 12F"></label>
       <div class="planrow" id="mPlanWrap"><button class="btn" id="mPlan" type="button">加入平面圖（PDF 或圖片）</button><span class="muted" style="font-size:12px;flex:1;min-width:150px">有平面圖的話，可以由圖自動產生各個空間，不用逐一輸入尺寸。</span><input type="file" id="planIn" accept=".pdf,application/pdf,image/*" hidden></div>
+      <div id="mTplWrap" style="margin-top:10px"><div class="muted" style="font-size:12px">或套用常見格局，一次建立整間房子的空間（尺寸、門窗、家具之後都能再改）</div><div class="presets" id="tplList" style="margin:6px 0 4px"></div><label style="display:inline-flex;gap:6px;align-items:center;font-size:13px;cursor:pointer"><input type="checkbox" id="tplFurn" checked> 附上自家商品家具</label></div>
       <label class="mlabel">空間名稱<input class="namein" id="mName" maxlength="20" placeholder="例如：客廳、主臥"></label>
       <div class="presets" id="presets"></div>
       <div class="dims3">
@@ -628,6 +648,7 @@ body.walking .hint,body.walking #tbar,body.walking #sideTog{display:none}
     <h2 id="ioTitle"></h2>
     <div class="muted" id="ioDesc"></div>
     <textarea id="ioCode" class="num" spellcheck="false" style="margin-top:12px;height:140px;font:12px/1.4 Consolas,monospace;resize:vertical"></textarea>
+    <label class="ioview" id="ioViewRow"><input type="checkbox" id="ioView"><span><b>給客人看的連結</b>：對方打開後只能看、轉視角、走進去看、切換方案，不會不小心移動或改到家具。</span></label>
     <div class="warn" id="ioMsg" style="background:none;padding:4px 0"></div>
     <div class="mfoot" style="flex-wrap:wrap">
       <div class="btnrow"><button class="btn primary dl" id="ioDl">下載 .json 檔</button><button class="btn" id="ioCopy">複製分享連結</button><button class="btn primary" id="ioPaste">貼上並開啟</button><button class="btn" id="ioLoad">開啟這個專案</button><button class="btn" id="ioFile">開啟 .json 檔</button></div>
@@ -6896,7 +6917,7 @@ function rebuildAll() {
   objById.clear();
   for (const it of state.items) { buildItem(it); fitItem(it); }
   syncSeats();                                                          // 家具都建好之後再算一次坐姿高度
-  renderStructLists(); updateOverlay(); renderPanel(); renderWallOff();
+  renderStructLists(); updateOverlay(); renderPanel(); renderWallOff(); renderAltBar();
 }
 
 /* ================= 碰撞 & 標註 ================= */
@@ -7512,7 +7533,7 @@ async function makeOverview() {
     const x = cv.getContext('2d');
     x.fillStyle = '#fbfaf7'; x.fillRect(0, 0, CW, CH);
     // 標題
-    const R = state.room, pj = (curProject() || {}).name || '家具配置', sp = (curSpace() || {}).name || '', d = new Date();
+    const R = state.room, pj = (curProject() || {}).name || '家具配置', sp = ((curSpace() || {}).name || '') + altSuffix(), d = new Date();
     x.fillStyle = '#2a2622'; x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.font = `700 46px ${OV_FONT}`;
     x.fillText(ovFit(x, pj, CW - 2 * M - 360), M, 84);
     x.font = `500 24px ${OV_FONT}`; x.fillStyle = '#6b635b';
@@ -7728,7 +7749,7 @@ dom.addEventListener('pointercancel', e => {                              // 系
 });
 vp.addEventListener('pointerdown', e => {
   if (MG.on) { mergeDown(e); return; }
-  if (e.target !== dom || RM.on || RM.shot || WK.on) return;                      // 渲染模式只轉視角，不拖家具；走進去看時也不選家具
+  if (e.target !== dom || RM.on || RM.shot || WK.on || VIEW.on) return;                      // 渲染模式只轉視角，不拖家具；走進去看時也不選家具
   if (e.button !== 0) return;
   if (drag || rotDrag) return;                                             // 已經有一隻手指在拖家具：第二隻手指不處理
   down = { x: e.clientX, y: e.clientY };
@@ -8287,6 +8308,7 @@ function snapWallOf(o, within = Infinity) {
 }
 function doAct(a, arg, key) {
   if (a.startsWith('pair')) { pairAct(a, arg); return; }
+  if (a === 'seriesColor') { const o = sel && sel.k === 'item' ? getItem(sel.id) : null; if (!o) return; const n = seriesApply(o); renderPanel(); showInfo('整組換色完成', `已把 ${n} 件換成跟「${o.name}」一樣的顏色。不滿意可以按復原（Ctrl+Z）。`); return; }
   if (a === 'pil' || a === 'pilColor') {                                  // 抱枕／腰枕個別顏色
     const o = sel && sel.k === 'item' ? getItem(sel.id) : null; if (!o) return;
     if (a === 'pil') { selPil = +arg === selPil ? null : +arg; renderPanel(); return; }
@@ -8581,7 +8603,9 @@ function renderPanel() {
         <li><span style="color:var(--danger)">紅框</span>表示家具重疊或撞到梁柱</li>
         <li>選取家具時，<span style="color:#2f6fd0">藍色數字</span>是和旁邊家具的距離（公分）</li>
         <li>畫面右上角<b>走道檢查</b>：不到 60 cm 的走道標橘色、不到 45 cm 標紅色；<b>走進去看</b>：用人眼高度在空間裡走動</li>
-        <li>點選餐桌或床台，右側可以<b>一鍵配椅子／床頭櫃</b></li>
+        <li>點選餐桌或床台，右側可以<b>一鍵配椅子／床頭櫃</b>；點選家具可以<b>整組一起換色</b></li>
+        <li>畫面左上角<b>＋ 方案比較</b>：複製一份改擺法或配色，一鍵切換給客人比較</li>
+        <li>另存新檔勾<b>給客人看的連結</b>：客人打開只能看，不會改到家具</li>
         <li><kbd>R</kbd> 旋轉 15°・<kbd>Del</kbd> 刪除・<kbd>Ctrl</kbd>+<kbd>D</kbd> 複製</li>
         <li><kbd>Ctrl</kbd>+<kbd>Z</kbd> 復原・方向鍵微調（<kbd>Shift</kbd> 10cm）</li>
       </ul>
@@ -8642,7 +8666,8 @@ function renderPanel() {
       ${pairHTML(o)}
       ${grp('color', '顏色', `<h4>${colorLabel(o, 1)}</h4>${swatches(o, 'color')}
       ${colorLabel(o, 2) ? `<h4>${colorLabel(o, 2)}</h4>${swatches(o, 'color2')}` : ''}
-      ${colorLabel(o, 3) ? `<h4>${colorLabel(o, 3)}</h4>${swatches(o, 'color3')}` : ''}`)}
+      ${colorLabel(o, 3) ? `<h4>${colorLabel(o, 3)}</h4>${swatches(o, 'color3')}` : ''}
+      ${seriesHTML(o)}`)}
       ${grp('pos', '位置', T.acc && hostCab(o) ? '' : `${T.cat === '窗簾' ? `<div class="muted" style="font-size:12px;margin:0 0 5px">1. 貼齊哪面牆（有窗就貼齊窗戶，同一面牆有多扇窗時再按一次換下一扇）</div>
       <div class="stylechips">${['back', 'front', 'left', 'right'].map(k => `<button class="chip${o.cwall === k ? ' on' : ''}" data-act="curtWall" data-id="${k}">${WALLS[k]}</button>`).join('')}</div>` : `<div class="muted" style="font-size:12px;margin:0 0 5px">1. 貼齊哪面牆</div>
       <div class="stylechips">${['back', 'front', 'left', 'right'].map(k => `<button class="chip${o.pwall === k ? ' on' : ''}" data-act="toWall" data-id="${k}">${WALLS[k]}</button>`).join('')}</div>`}
@@ -9150,7 +9175,7 @@ function openModal() { showStep(1); syncRoomInputs(); $('#modal').hidden = false
 let projects = { cur: null, list: [] };
 const emptyProj = () => ({ id: null, name: '', cur: null, list: [] });
 let spaces = emptyProj(), draft = null; // draft：新空間／新專案建立中（可取消）
-const blankSpace = () => ({ room: { w: 400, d: 350, h: 280 }, finish: defFinish(), items: [], structs: [], nextId: 1, noWalls: [], autoOpen: [] });   // autoOpen：和旁邊空間相接的牆（由平面圖算出來的），只有合在一起看時才打開
+const blankSpace = () => ({ room: { w: 400, d: 350, h: 280 }, finish: defFinish(), items: [], structs: [], nextId: 1, noWalls: [], autoOpen: [], alts: null, alt: 0 });   // autoOpen：和旁邊空間相接的牆（由平面圖算出來的），只有合在一起看時才打開
 const curSpace = () => spaces.list.find(s => s.id === spaces.cur);
 const curProject = () => projects.list.find(p => p.id === projects.cur);
 const uid = pre => pre + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -9190,7 +9215,8 @@ function startNewSpace(fromHome = false, isProject = false) {
   if (isProject) renderSpaces(); // 清掉上一個專案的名稱與空間清單
   hideHome();
   loadSpaceData(blankSpace());
-  $('#mProjWrap').hidden = !isProject; $('#mPlanWrap').hidden = !isProject; $('#back1').hidden = false;
+  setViewer(false);
+  $('#mProjWrap').hidden = !isProject; $('#mPlanWrap').hidden = !isProject; $('#mTplWrap').hidden = !isProject; $('#back1').hidden = false;
   $('#mTitle').textContent = isProject ? '建立新專案' : `在「${(curProject() || {}).name || '目前專案'}」新增空間`;
   if (isProject) $('#mProj').value = nextProjName();
   $('#mName').value = isProject ? '客廳' : nextName();
@@ -9227,6 +9253,7 @@ function hideHome() { $('#home').hidden = true; }
 function showHome() {
   $('#saveToast').hidden = true;
   if (draft) restoreDraft();
+  setViewer(false);
   save(); select(null);
   document.querySelectorAll('.modal').forEach(m => m.hidden = true);
   $('#side').classList.remove('open');
@@ -9340,6 +9367,7 @@ function openProject(id) {
   hideHome();
   if (!curSpace()) { renderSpaces(); startNewSpace(); return; }
   loadSpaceData(JSON.parse(curSpace().data)); renderSpaces(); persist();
+  viewerSync();                                                         // 給客人看的專案：開啟後是瀏覽模式
 }
 $('#hNew').onclick = () => startNewSpace(true, true);
 $('#hFile').onclick = () => canFS ? openWithPicker() : $('#fileIn').click();
@@ -10012,7 +10040,7 @@ $('#planOk').onclick = () => {                                           // 依�
 };
 
 /* ================= 復原 / 儲存 ================= */
-const snap = () => JSON.stringify({ room: state.room, finish: fin(), items: state.items, structs: state.structs, nextId: state.nextId, noWalls: state.noWalls || [], autoOpen: state.autoOpen || [] });
+const snap = () => JSON.stringify({ room: state.room, finish: fin(), items: state.items, structs: state.structs, nextId: state.nextId, noWalls: state.noWalls || [], autoOpen: state.autoOpen || [], ...(state.alts && state.alts.length > 1 ? { alts: state.alts, alt: state.alt } : {}) });   // alts：方案比較（目前的方案存在 items，其他方案各自存一份）
 let last = snap(); const undoS = [], redoS = [];
 function commit() {
   syncRel();
@@ -10023,7 +10051,7 @@ function commit() {
   redoS.length = 0; last = s; save(); updUndo(); renderPanelList();
 }
 function restore(s) {
-  Object.assign(state, JSON.parse(s));
+  Object.assign(state, { alts: null, alt: 0 }, JSON.parse(s));
   if (sel && !getObj(sel.k, sel.id)) sel = null;
   rebuildAll(); markDirty(); save(); updUndo();
 }
@@ -10134,19 +10162,21 @@ function normSpace(d) {
   o.structs = o.structs || [];
   o.nextId = o.nextId || 1 + Math.max(0, ...o.items.map(i => i.id), ...o.structs.map(s => s.id));
   if (!o.room || !(o.room.w > 0) || !(o.room.d > 0) || !(o.room.h > 0)) throw 0;
-  return JSON.stringify({ room: o.room, finish: { ...defFinish(), ...(o.finish || {}) }, items: o.items, structs: o.structs, nextId: o.nextId, noWalls: Array.isArray(o.noWalls) ? o.noWalls : [], autoOpen: Array.isArray(o.autoOpen) ? o.autoOpen : [] });
+  return JSON.stringify({ room: o.room, finish: { ...defFinish(), ...(o.finish || {}) }, items: o.items, structs: o.structs, nextId: o.nextId, noWalls: Array.isArray(o.noWalls) ? o.noWalls : [], autoOpen: Array.isArray(o.autoOpen) ? o.autoOpen : [],
+    ...(Array.isArray(o.alts) && o.alts.length > 1 ? { alts: o.alts.map((a, i) => ({ name: String((a && a.name) || '方案 ' + (i + 1)).slice(0, 12), ...(a && Array.isArray(a.items) ? { items: a.items.filter(t => TYPES[t.type]) } : {}), ...(a && a.finish ? { finish: { ...defFinish(), ...a.finish } } : {}) })), alt: clamp(Math.round(+o.alt || 0), 0, o.alts.length - 1) } : {}) });
 }
 function projectCode() {
   save();
   const p = curProject();
   if (!p) return JSON.stringify({ format: 'furniture-project', version: 1, name: '未命名專案', spaces: [{ name: '空間 1', ...JSON.parse(snap()) }] });
-  return JSON.stringify({ format: 'furniture-project', version: 1, id: p.id, savedAt: Date.now(), name: p.name, mergeView: p.mergeView, plan: p.plan || undefined, wallT: p.wallT || undefined, colors: p.colors && p.colors.length ? p.colors : undefined, spaces: p.list.map(s => ({ name: s.name, mergePos: s.pos, mergeRot: s.rot, ...JSON.parse(s.data) })) });   // 空間合併的位置、角度、視角也一起存
+  return JSON.stringify({ format: 'furniture-project', version: 1, id: p.id, savedAt: Date.now(), name: p.name, cur: Math.max(0, p.list.findIndex(s => s.id === p.cur)), mergeView: p.mergeView, plan: p.plan || undefined, wallT: p.wallT || undefined, colors: p.colors && p.colors.length ? p.colors : undefined, spaces: p.list.map(s => ({ name: s.name, mergePos: s.pos, mergeRot: s.rot, ...JSON.parse(s.data) })) });   // 空間合併的位置、角度、視角也一起存
 }
 // 開啟專案檔／專案代碼：開出來的一定是檔案（代碼）裡的內容；這台裝置已有同一個專案且內容不同時，先問要開哪一份
 const projStat = list => { let n = 0; for (const sp of list) { try { n += (JSON.parse(sp.data).items || []).filter(i => !i.auto).length; } catch (e) { } } return `${list.length} 個空間・${n} 件家具`; };
 let pickPending = null;
 function loadDesign(text, fileName, opt = {}) {
   const d = JSON.parse(text);
+  VIEW.next = !!d.viewOnly;                                               // 給客人看的連結：開啟後是瀏覽模式
   let sps;
   if (d.format === 'furniture-project' && Array.isArray(d.spaces) && d.spaces.length) sps = d.spaces;
   else if (d.room && Array.isArray(d.items)) sps = [d];
@@ -10186,11 +10216,12 @@ function loadDesign(text, fileName, opt = {}) {
   let pname = mine && (mine.name.startsWith(name + ' (') || mine.name === fbase) ? mine.name : name, n = 2;
   if (taken(pname) && fbase && fbase !== name && !taken(fbase)) pname = fbase;   // 這台裝置已有同名的另一個專案 → 用檔名區分
   while (taken(pname)) pname = `${name} (${n++})`;
-  const p = { id: mine ? mine.id : d.id || uid('p'), name: pname, cur: list[0].id, list, updated: mine ? now : d.savedAt || now, ...(fileName ? { fileName } : {}) };   // 從檔案開啟：記住檔名給「儲存舊檔」
+  const p = { id: mine ? mine.id : d.id || uid('p'), name: pname, cur: (list[Math.round(+d.cur) || 0] || list[0]).id, list, updated: mine ? now : d.savedAt || now, ...(fileName ? { fileName } : {}) };   // 從檔案開啟：記住檔名給「儲存舊檔」
   if (d.mergeView && Array.isArray(d.mergeView.p)) p.mergeView = d.mergeView;
   if (d.plan) p.plan = true;
   if (d.wallT >= 5 && d.wallT <= 40) p.wallT = Math.round(d.wallT);
   if (Array.isArray(d.colors)) p.colors = d.colors.filter(o => o && /^#[0-9a-f]{6}$/i.test(o.c) && typeof o.img === 'string' && o.img.startsWith('data:image/')).map(o => ({ c: o.c, img: o.img, ...(typeof o.tex === 'string' && o.tex.startsWith('data:image/') ? { tex: o.tex } : {}), ...(typeof o.slot === 'string' && o.slot ? { slot: o.slot.slice(0, 30) } : {}), ...(o.off ? { off: true } : {}) })).slice(0, 96); else if (mine && mine.colors) p.colors = mine.colors;
+  if (d.viewOnly) p.viewOnly = true;
   p.srcAt = d.savedAt || 0; p.impAt = p.updated;                         // 記下對方的儲存時間與收到當下的時間，之後收到更新版本可以直接更新
   done();
   let replaced = null;
@@ -10214,7 +10245,7 @@ function loadDesign(text, fileName, opt = {}) {
 const pickGo = choice => { const q = pickPending; pickPending = null; $('#pickModal').hidden = true; if (!q) return; try { loadDesign(q.text, q.fileName, { ...q.opt, choice }); } catch (e) { openIO('open'); $('#ioMsg').textContent = '內容格式不正確，無法開啟。'; } };
 $('#pickFile').onclick = () => pickGo('file');
 $('#pickMine').onclick = () => pickGo('mine');
-$('#pickCancel').onclick = () => { pickPending = null; $('#pickModal').hidden = true; };
+$('#pickCancel').onclick = () => { pickPending = null; VIEW.next = false; $('#pickModal').hidden = true; };
 /* 專案代碼：壓縮成較短的文字（FP1- 開頭）；舊的長代碼一樣可以開 */
 const b64u = {
   dec: t => { const b = atob(t.replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; },
@@ -10323,6 +10354,7 @@ function openIO(mode) {
   if (saving) { const j = ioJson; shortCode(j).then(c => { if (ioJson === j && !$('#ioModal').hidden && $('#ioCode').readOnly) $('#ioCode').value = shareLink(c); }); }   // 顯示分享連結（內含代碼）；下載的 .json 檔內容不變
   $('#ioCode').readOnly = saving;
   $('#ioCode').placeholder = saving ? '' : '在這裡貼上收到的分享連結（長按 → 貼上）';
+  $('#ioViewRow').hidden = !saving; $('#ioView').checked = false;
   $('#ioCopy').hidden = !saving; $('#ioDl').hidden = !saving || $('#ioDl').dataset.off === '1'; $('#ioLoad').hidden = saving; $('#ioPaste').hidden = saving; $('#ioFile').hidden = saving;
   $('#ioMsg').textContent = ''; $('#ioModal').hidden = false;
   if (!saving) setTimeout(() => $('#ioCode').focus(), 50);
@@ -11399,6 +11431,7 @@ let nudged = false;
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,select,textarea')) return;
   if (document.querySelector('.modal:not([hidden])') || !$('#home').hidden) return;
+  if (VIEW.on) return;                                                   // 客人瀏覽模式：不能刪除、移動、復原
   const ctrl = e.ctrlKey || e.metaKey, key = e.key.toLowerCase();
   if (ctrl && key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return; }
   if (ctrl && (key === 'y' || (key === 'z' && e.shiftKey))) { e.preventDefault(); redo(); return; }
@@ -11423,6 +11456,193 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (nudged && e.key.startsWith('Arrow')) { nudged = false; commit(); } });
 
+/* ================= 整組換色：同一組（配好的椅子、床頭櫃、同系列、同款）一起換成這件的顏色 ================= */
+const SERIES = { ownYuanBed: '元圓', ownYuanNS: '元圓', ownYuanVanity: '元圓', ownDanish: '丹麥', ownDanishBench: '丹麥', own120: '120型', own120Ott: '120型', ownAshBig: 'Ash', ownAshSmall: 'Ash' };
+function colorFam(lbl) {                                                 // 顏色欄位的材質類別：木頭換木頭、布換布、皮換皮…
+  const s = String(lbl || ''); if (!s) return null;
+  for (const [k, re] of [['wood', /木|胡桃|橡/], ['fab', /布|絨/], ['leather', /皮/], ['metal', /金屬|鐵|電鍍|鋼|銅/], ['stone', /陶板|岩板|石|大理/], ['paint', /烤漆/], ['top', /桌面|檯面/]]) if (re.test(s)) return k;
+  return 'x:' + s;
+}
+function colorSlots(it) { const out = []; ['color', 'color2', 'color3'].forEach((f, i) => { const l = colorLabel(it, i + 1); if (l && it[f]) out.push({ f, fam: colorFam(l), c: it[f] }); }); return out; }
+function seriesMates(o) {
+  const root = it => it.pairOf && getItem(it.pairOf) ? it.pairOf : it.id, r = root(o), sk = SERIES[o.type], fams = new Set(colorSlots(o).map(s => s.fam));
+  return state.items.filter(it => it !== o && !it.auto && TYPES[it.type] && !TYPES[it.type].person
+    && (root(it) === r || it.pairOf === o.id || it.type === o.type || (sk && SERIES[it.type] === sk))
+    && colorSlots(it).some(s => fams.has(s.fam)));
+}
+function seriesHTML(o) {
+  if (VIEW && VIEW.on) return '';
+  const m = seriesMates(o); if (!m.length) return '';
+  const cnt = new Map(); for (const it of m) cnt.set(it.name, (cnt.get(it.name) || 0) + 1);
+  const names = [...cnt].map(([n, c]) => esc(n) + (c > 1 ? ' ×' + c : '')).join('、');
+  return `<h4>整組一起換</h4><button class="btn" data-act="seriesColor" style="width:100%">套用這件的顏色到同組 ${m.length} 件</button>
+    <div class="muted" style="font-size:12px;margin-top:6px;line-height:1.5">${names}：木頭、布料、皮革、金屬、陶板等同類的部位，換成跟這件一樣的顏色${optsOf(TYPES[o.type]).some(g => g.key === 'fabric') ? '（面料也一起換）' : ''}。</div>`;
+}
+function seriesApply(o) {
+  const src = colorSlots(o), oKeys = new Set(optsOf(TYPES[o.type]).map(g => g.key)); let n = 0;
+  for (const it of seriesMates(o)) {
+    let ch = false; const k = {};
+    for (const s of colorSlots(it)) {
+      const list = src.filter(q => q.fam === s.fam); if (!list.length) continue;
+      const i = k[s.fam] || 0; k[s.fam] = i + 1;
+      const c = list[Math.min(i, list.length - 1)].c; if (it[s.f] !== c) { it[s.f] = c; ch = true; }
+    }
+    for (const g of optsOf(TYPES[it.type])) if ((g.key === 'fabric' || g.key === 'topmat') && oKeys.has(g.key) && o[g.key] && it[g.key] !== o[g.key] && g.list.some(x => x.id === o[g.key])) { it[g.key] = o[g.key]; ch = true; }
+    if (ch) { buildItem(it); fitItem(it); n++; }
+  }
+  updateOverlay(); commit(); return n;
+}
+
+/* ================= 方案比較：同一個空間存幾種擺法或配色，一鍵切換 ================= */
+var VIEW = { on: false, next: false };                                  // 客人瀏覽模式（var：啟動前就可能被讀到）
+var ALT_MAX = 5;
+const altOn = () => !!(state.alts && state.alts.length > 1);
+const altSuffix = () => altOn() && state.alts[state.alt] ? '・' + state.alts[state.alt].name : '';
+var altEditing = false;
+function altNext() { const used = new Set(state.alts.map(a => a.name)); for (const c of 'ABCDEFGHIJ') if (!used.has('方案 ' + c)) return '方案 ' + c; return '方案 ' + (state.alts.length + 1); }
+function altStash() { const A = state.alts; A[state.alt] = { name: A[state.alt].name, items: state.items, finish: fin() }; }
+function altLoad(i) { const t = state.alts[i]; state.items = t.items || []; if (t.finish) state.finish = t.finish; state.alts[i] = { name: t.name }; state.alt = i; }
+function altRefresh() { rebuildAll(); try { syncFinishUI(); } catch (e) { } if (WK.on) walkMap(); }
+function altSwitch(i) {
+  if (!altOn() || i === state.alt || !state.alts[i]) return;
+  select(null); altStash(); altLoad(i); altEditing = false; altRefresh(); commit(); renderAltBar();
+}
+function altAdd() {
+  if (!state.alts || !state.alts.length) { state.alts = [{ name: '方案 A' }]; state.alt = 0; }
+  if (state.alts.length >= ALT_MAX) return;
+  select(null); const name = altNext(); altStash();
+  const A = state.alts[state.alt];
+  state.alts.push({ name, items: JSON.parse(JSON.stringify(A.items)), finish: JSON.parse(JSON.stringify(A.finish)) });
+  altLoad(state.alts.length - 1); altEditing = false; altRefresh(); commit(); renderAltBar();
+  showInfo(`已新增「${name}」`, '目前的擺法和顏色已複製一份，可以直接修改。左上角點方案名稱就能切換比較；再點一次目前的方案可以改名或刪除。');
+}
+function altDel(i) {
+  const A = state.alts; if (!altOn() || !A[i]) return;
+  select(null);
+  if (i === state.alt) { altStash(); altLoad(i === 0 ? 1 : i - 1); altRefresh(); }
+  const cur = A[state.alt]; A.splice(i, 1); state.alt = Math.max(0, A.indexOf(cur));
+  if (A.length < 2) { state.alts = null; state.alt = 0; }
+  altEditing = false; commit(); renderAltBar();
+}
+function renderAltBar() {
+  const el = document.getElementById('altBar'); if (!el) return;
+  const ro = !!(VIEW && VIEW.on), A = state.alts && state.alts.length > 1 ? state.alts : null;
+  if (!A) { el.hidden = ro; el.innerHTML = ro ? '' : '<button type="button" class="add" data-alt="add" title="把目前的擺法複製成另一個方案，改擺法或配色後一鍵切換，給客人比較">＋ 方案比較</button>'; return; }
+  el.hidden = false;
+  el.innerHTML = A.map((a, i) => `<button type="button" class="${i === state.alt ? 'on' : ''}" data-alt="${i}" title="${i === state.alt ? (ro ? '目前的方案' : '再點一下可以改名或刪除') : '切換到這個方案'}">${esc(a.name)}</button>`).join('')
+    + (ro || A.length >= ALT_MAX ? '' : '<button type="button" class="add" data-alt="add" title="複製目前的方案，再改擺法或配色">＋</button>')
+    + (altEditing && !ro ? `<span class="altedit"><input class="num" id="altName" maxlength="12" value="${esc(A[state.alt].name)}" aria-label="方案名稱"><button type="button" class="danger" data-alt="del">刪除這個方案</button><button type="button" data-alt="ok">完成</button></span>` : '');
+}
+$('#altBar').addEventListener('click', e => {
+  const b = e.target.closest('[data-alt]'); if (!b) return;
+  const v = b.dataset.alt;
+  if (v === 'add') { altAdd(); return; }
+  if (v === 'del') { altDel(state.alt); return; }
+  if (v === 'ok') { altEditing = false; renderAltBar(); return; }
+  const i = +v; if (VIEW.on) { altSwitch(i); return; }
+  if (i === state.alt) { altEditing = !altEditing; renderAltBar(); if (altEditing) { const n = $('#altName'); n.focus(); n.select(); } return; }
+  altSwitch(i);
+});
+$('#altBar').addEventListener('change', e => {
+  if (e.target.id !== 'altName' || !altOn()) return;
+  const v = e.target.value.trim().slice(0, 12); if (!v) { e.target.value = state.alts[state.alt].name; return; }
+  state.alts[state.alt].name = v; commit();
+});
+$('#altBar').addEventListener('keydown', e => { if (e.target.id === 'altName' && e.key === 'Enter') { e.target.blur(); altEditing = false; renderAltBar(); } e.stopPropagation(); });
+
+/* ================= 客人瀏覽模式：分享連結打開後只能看、轉視角、走動、切換方案 ================= */
+function setViewer(on) {
+  on = !!on;
+  if (on) { select(null); selWall = null; if (MG.on) exitMerge(); if (RM.on) exitRender(); if (RM.shot) setShotMode(false); $('#side').classList.remove('open'); }
+  VIEW.on = on; document.body.classList.toggle('viewer', on);
+  $('#viewBar').hidden = !on; altEditing = false; renderAltBar();
+  if (on) { const p = curProject(); $('#viewName').textContent = p ? p.name : ''; }
+  try { renderPanel(); resize(); } catch (e) { }
+}
+function viewerSync() { const p = curProject(); setViewer(VIEW.next || !!(p && p.viewOnly)); VIEW.next = false; }
+$('#viewEdit').onclick = () => {
+  const p = curProject(); if (p && p.viewOnly) { delete p.viewOnly; persist(); }
+  setViewer(false); showInfo('已改成可以編輯', '現在可以移動、修改家具了。這是存在這台裝置上的一份，修改不會影響傳連結給你的人。');
+};
+function ioViewLink() {                                                 // 分享視窗：勾「給客人看」就換成只能看的連結
+  if (!ioJson || !$('#ioCode').readOnly) return;
+  const want = $('#ioView').checked, j = want ? JSON.stringify({ ...JSON.parse(ioJson), viewOnly: true }) : ioJson;
+  shortCode(j).then(c => { if ($('#ioView').checked === want && !$('#ioModal').hidden && $('#ioCode').readOnly) $('#ioCode').value = shareLink(c); });
+}
+$('#ioView').onchange = ioViewLink;
+
+/* ================= 常見格局範本：一鍵建立多個空間（照格局排好位置），可附上自家商品家具 ================= */
+// 每一列由左到右排；第一列靠下對齊、第二列靠上對齊，中間隔一道牆。door：門開在前牆的左邊（l）或右邊（r）
+const TPLS = {
+  suite: { name: '套房', sub: '約 10 坪', rows: [[{ n: '衛浴', w: 200, d: 170, k: 'bath', door: 'r', x: 250 }], [{ n: '套房', w: 450, d: 420, k: 'suite' }]] },
+  one: { name: '一房一廳', sub: '約 18 坪', rows: [[{ n: '臥室', w: 360, d: 340, k: 'master', door: 'r' }, { n: '衛浴', w: 220, d: 170, k: 'bath', door: 'l' }], [{ n: '客餐廳', w: 592, d: 420, k: 'ld' }]] },
+  two: { name: '兩房兩廳', sub: '約 25 坪', rows: [[{ n: '主臥', w: 380, d: 360, k: 'master', door: 'l' }, { n: '次臥', w: 300, d: 300, k: 'second', door: 'r' }, { n: '衛浴', w: 200, d: 170, k: 'bath', door: 'l' }], [{ n: '客廳', w: 480, d: 420, k: 'living' }, { n: '餐廳', w: 412, d: 420, k: 'dining' }]] },
+  three: { name: '三房兩廳', sub: '約 32 坪', rows: [[{ n: '主臥', w: 400, d: 360, k: 'master', door: 'l' }, { n: '次臥', w: 320, d: 320, k: 'second', door: 'r' }, { n: '小孩房', w: 300, d: 300, k: 'kid', door: 'r' }, { n: '衛浴', w: 200, d: 170, k: 'bath', door: 'l' }], [{ n: '客廳', w: 480, d: 420, k: 'living' }, { n: '餐廳', w: 360, d: 420, k: 'dining' }, { n: '廚房', w: 392, d: 420, k: 'kitchen' }]] },
+};
+$('#tplList').innerHTML = Object.entries(TPLS).map(([k, t]) => `<button type="button" class="chip" data-tpl="${k}">${t.name}<small>${t.sub}・${t.rows.flat().length} 個空間</small></button>`).join('');
+const TPL_OPEN = new Set(['living', 'dining', 'kitchen']);              // 客廳、餐廳、廚房之間是打通的
+function tplRects(tp, T) {
+  const H1 = tp.rows.length > 1 ? Math.max(...tp.rows[0].map(r => r.d)) : 0, out = [];
+  tp.rows.forEach((row, ri) => {
+    let x = 0;
+    for (const r of row) {
+      const x0 = r.x !== undefined ? r.x : x, z0 = tp.rows.length > 1 && ri === 0 ? H1 - r.d : ri ? H1 + T : 0;
+      out.push({ ...r, x0, z0, row: ri, open: [] }); x = x0 + r.w + T;
+    }
+  });
+  for (const a of out) for (const b of out) if (a !== b && a.row === b.row && Math.abs(b.x0 - (a.x0 + a.w + T)) < 1 && TPL_OPEN.has(a.k) && TPL_OPEN.has(b.k)) { a.open.push('right'); b.open.push('left'); }
+  return out;
+}
+function tplStructs(r, rowN) {
+  const s = [], top = rowN > 1 && r.row === 0;                         // 上面那一列：門開在前牆（通往客餐廳），窗在後牆；下面那一列窗在前牆
+  if (r.door) { const dw = r.k === 'bath' ? 75 : 90; s.push({ kind: 'door', wall: 'front', off: r.door === 'l' ? 25 : r.w - dw - 25, w: dw, h: 210, style: 'single', mat: 'wood', color: '#c49a6c', color2: '#f1ebe1' }); }
+  const win = (wall, w, h, sill) => s.push({ kind: 'window', wall, off: Math.round((r.w - w) / 2), w, h, sill, style: 'sliding', mat: 'metal', color: '#4a4d52', color2: '#cfe3e8' });
+  if (r.k === 'bath') win(top ? 'back' : 'front', 60, 60, 150);
+  else if (r.k === 'living' || r.k === 'ld') win('front', 240, 210, 0);
+  else if (r.k === 'suite') win('front', 200, 150, 60);
+  else if (r.k === 'kitchen') win('front', 120, 90, 110);
+  else win(top ? 'back' : 'front', 150, 110, top ? 120 : 90);
+  return s.map((x, i) => ({ id: i + 1, ...x }));
+}
+function tplFurnish(k) {                                                 // 目前載入的空間放上家具（自家商品為主）
+  const R = state.room, W = R.w / 2, D = R.d / 2;
+  const put = (t, x, z, r = 0) => { if (!TYPES[t]) return null; const it = newItem(t, x, z, r); fitItem(it); return it; };
+  const set = (key, dx = 0) => { if (!SETS[key]) return; const n0 = state.items.length; addSeries(key); for (const it of state.items.slice(n0)) { it.x += dx; fitItem(it); } };
+  const living = cx => { put('tvcab', cx, -D + 20, 0); put('own120', cx, D - 45, 180); put('ownAshBig', cx, D - 180, 0); };
+  if (k === 'living') living(0);
+  else if (k === 'ld') { living(-R.w / 4); set('danishDine', R.w / 4); }
+  else if (k === 'dining') set('danishDine');
+  else if (k === 'master') set('yuanBed');
+  else if (k === 'suite') set('yuanBed', -W + 150);
+  else if (k === 'second') { put('ownEmma', 0, -D + 100, 0); put('ownYuanNS', 77 + 5 + 26.5, -D + 19.5, 0); }
+  else if (k === 'kid') { put('single', -W + 46, -D + 95, 0); put('desk', W - 62, -D + 30, 0); }
+  else if (k === 'bath') { put('toilet', -W + 40, -D + 35, 0); put('basin', W - 45, -D + 24, 0); }
+  else if (k === 'kitchen') put('kitchen', W - 30, 0, 90);
+  select(null);
+}
+function makeTemplate(key) {
+  const tp = TPLS[key]; if (!tp || !draft) return;
+  const T = 12, withFurn = $('#tplFurn').checked, rects = tplRects(tp, T);
+  const xs = rects.flatMap(r => [r.x0, r.x0 + r.w]), zs = rects.flatMap(r => [r.z0, r.z0 + r.d]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+  draft = null; $('#modal').hidden = true; select(null);
+  const p = { id: uid('p'), name: $('#mProj').value.trim() || nextProjName(), cur: null, list: [], updated: Date.now(), plan: true };
+  projects.list.push(p); projects.cur = p.id; spaces = p;
+  rects.forEach((r, i) => {
+    const structs = tplStructs(r, tp.rows.length);
+    const d = { room: { w: r.w, d: r.d, h: 280 }, finish: defFinish(), items: [], structs, nextId: structs.length + 1, noWalls: [], autoOpen: r.open };
+    p.list.push({ id: uid('s') + i, name: r.n, data: JSON.stringify(d), updated: Date.now(), pos: { x: Math.round(r.x0 + r.w / 2 - cx), z: Math.round(r.z0 + r.d / 2 - cz) }, k: r.k });
+  });
+  { const seen = {}; for (const sp of p.list) { seen[sp.name] = (seen[sp.name] || 0) + 1; } const n2 = {}; for (const sp of p.list) if (seen[sp.name] > 1) { n2[sp.name] = (n2[sp.name] || 0) + 1; if (n2[sp.name] > 1) sp.name += ' ' + n2[sp.name]; } }
+  if (withFurn) for (const sp of p.list) { spaces.cur = sp.id; loadSpaceData(JSON.parse(sp.data)); tplFurnish(sp.k); sp.data = snap(); }
+  for (const sp of p.list) delete sp.k;
+  const first = p.list.find(sp => /客/.test(sp.name)) || p.list.find(sp => /套房/.test(sp.name)) || p.list[0];
+  spaces.cur = first.id; p.cur = first.id; p.dirty = false;
+  loadSpaceData(JSON.parse(first.data)); renderSpaces(); save(); updDirty(); setViewer(false);
+  showInfo(`已建立「${tp.name}」格局`, `共 ${p.list.length} 個空間，照格局排好位置一起顯示，點畫面上的其他空間就能切換過去編輯。每個空間的尺寸、門窗、家具都可以再改。`);
+}
+$('#tplList').addEventListener('click', e => { const b = e.target.closest('[data-tpl]'); if (b) makeTemplate(b.dataset.tpl); });
+
 /* ================= 啟動 ================= */
 try {
   const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
