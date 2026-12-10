@@ -9024,8 +9024,23 @@ function thumbStore(val) {                                              // 沒�
     };
   });
 }
-function paintThumb(k) {                                                // 家具庫裡已經畫出來的卡片，縮圖算好就直接補上
-  for (const th of document.querySelectorAll(`.card[data-type="${k}"] .th, .card[data-type="set:${k}"] .th`)) if (!th.firstChild) th.innerHTML = `<img src="${thumbs[k]}" alt="" loading="lazy">`;
+function paintThumb(k) {                                                // 家具庫裡已經畫出來的卡片，縮圖算好就直接補上（先放的舊縮圖也換成新的）
+  for (const th of document.querySelectorAll(`.card[data-type="${k}"] .th, .card[data-type="set:${k}"] .th`)) {
+    if (!th.firstChild) th.innerHTML = `<img src="${thumbs[k]}" alt="" loading="lazy">`;
+    else if (th.firstChild.tagName === 'IMG' && th.firstChild.getAttribute('src') !== thumbs[k]) th.firstChild.src = thumbs[k];
+  }
+}
+// 網站上預先算好的縮圖包 thumbs.bin（改版時一起更新）：開頭 4 位元組是說明長度，接著說明 {sig, items:[[款式, 位元組數]...]}，後面依序是每張 webp
+async function thumbPack(sig) {
+  if (!/^https?:$/.test(location.protocol)) return null;
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 10000);
+  try {
+    const rs = await fetch('thumbs.bin?' + encodeURIComponent(sig), { signal: ac.signal }); if (!rs.ok) return null;
+    const buf = await rs.arrayBuffer(), n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
+    const map = {}; let o = 4 + n;
+    for (const [k, len] of head.items) { if (TYPES[k] || SETS[k] || k === 'set123' || k === 'ashSet') map[k] = new Blob([new Uint8Array(buf, o, len)], { type: 'image/webp' }); o += len; }
+    return { sig: head.sig, map };
+  } catch (e) { return null; } finally { clearTimeout(tm); }
 }
 function thumbsDone() {
   renderSysLib();
@@ -9039,6 +9054,12 @@ async function makeThumbs() {
     for (const k of keys) thumbs[k] = URL.createObjectURL(cached.map[k]);
     thumbsDone(); return;
   }
+  const pre = await thumbPack(sig);                                     // 第一次來、或網站剛改版：直接下載預先算好的縮圖，不用在這台裝置上一張張算
+  if (pre && Object.keys(pre.map).length) {
+    for (const k in pre.map) thumbs[k] = URL.createObjectURL(pre.map[k]);
+    thumbsDone();
+    if (pre.sig === sig && keys.every(k => pre.map[k])) { thumbStore({ sig, map: pre.map }); return; }
+  }                                                                     // 縮圖包是舊的（或沒有）：先顯示舊的，再照原本的方式在背景重算
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   r.setPixelRatio(1); r.setSize(200, 150);
   r.toneMapping = THREE.ACESFilmicToneMapping;
